@@ -1,14 +1,16 @@
-// Loaded synchronously before React so loading and error screens use the saved appearance.
+// Inlined before React so the initial appearance and the UI always come from the same build.
 (() => {
   const key = 'doorknock_appearance';
-  const defaults = { style: 'classic', mode: 'system' };
+  const defaults = { style: 'grove', mode: 'system' };
   const listeners = new Set();
   const media = window.matchMedia?.('(prefers-color-scheme: dark)');
 
   function normalize(value) {
     return {
-      style: value?.style === 'calm' ? 'calm' : 'classic',
-      mode: ['light', 'dark', 'system'].includes(value?.mode) ? value.mode : 'system',
+      // Classic and unknown styles use Grove. Keep Calm's mode when switching between supported styles.
+      style: value?.style === 'calm' ? 'calm' : defaults.style,
+      mode: ['grove', 'calm'].includes(value?.style) && ['light', 'dark', 'system'].includes(value?.mode)
+        ? value.mode : defaults.mode,
     };
   }
 
@@ -22,13 +24,12 @@
   catch { preference = { ...defaults }; }
 
   function apply() {
-    const mode = preference.style === 'classic' ? 'dark'
+    const mode = preference.style === 'grove' ? 'dark'
       : preference.mode === 'system' ? (media?.matches ? 'dark' : 'light') : preference.mode;
     const root = document.documentElement;
     root.dataset.appearance = preference.style;
     root.dataset.colorMode = mode;
-    // Classic retains the original native-control behavior as well as its colors.
-    root.style.colorScheme = preference.style === 'classic' ? 'normal' : mode;
+    root.style.colorScheme = mode;
   }
 
   function update(next) {

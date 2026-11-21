@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 export type AppearancePreference = {
-  style: 'classic' | 'calm';
+  style: 'grove' | 'calm';
   mode: 'light' | 'dark' | 'system';
 };
 

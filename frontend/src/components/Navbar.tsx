@@ -19,7 +19,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenImport,
 }) => {
   return (
-    <header className="sticky top-0 z-30 bg-ui-panel/90 backdrop-blur border-b border-ui-line-soft px-6 py-3.5 transition-all">
+    <header className="app-navbar sticky top-0 z-30 bg-ui-panel/90 backdrop-blur border-b border-ui-line-soft px-6 py-3.5 transition-all">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         {/* Brand */}
         <div className="flex items-center gap-3">

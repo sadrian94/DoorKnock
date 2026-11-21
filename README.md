@@ -128,9 +128,9 @@ For frontend development, run `npm run dev` from `frontend/` alongside the backe
 <details>
 <summary>Appearance, dates, and document settings</summary>
 
-In **Settings → Appearance**, choose Classic (the default) or Calm. Calm offers Light, Dark, and Follow system. Appearance is saved in the current browser; without browser storage it lasts for the session. Switching styles preserves the current page and in-progress inputs. The screenshots above use Calm Light.
+In **Settings → Appearance**, choose **Grove** (the default dark style, with olive-black surfaces, warm gold, and sage) or **Calm** (Light, Dark, or Follow system). Grove replaces Classic; existing Calm choices stay unchanged. Appearance is saved in the current browser; without browser storage it lasts for the session. Switching styles preserves the current page and in-progress inputs. The screenshots above use Calm Light.
 
-Both styles use a 125% root font size. Use shared `ui-*` color roles and `rem` dimensions when extending the interface. Theme roles live in `frontend/tailwind.config.js` and `frontend/src/appearance.css`; `appearance-init.js` applies preferences before React loads.
+Both styles use a 125% root font size. Use shared `ui-*` color roles and `rem` dimensions when extending the interface. Theme roles live in `frontend/tailwind.config.js` and `frontend/src/appearance.css`; Vite inlines `frontend/src/appearance-init.js` in the HTML so preferences are applied before React and stay in sync with the current build.
 
 Choose a time zone in **Settings → Time zone**, or use the device time zone and save. The default is `America/Chicago`; the setting is stored in the private `workspace/time-settings.json`. Calendar dates keep their recorded day. New timestamps include an offset; older timestamps without one are marked “time zone not recorded” rather than assigned a guessed offset. Published documents retain their dates and dimensions.
 

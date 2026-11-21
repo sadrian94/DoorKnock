@@ -41,7 +41,7 @@ export function TodayTaskList({ items, dateLabel, onOpen }: {
     Array.from(ul.children).slice(0, visibleLimit).forEach(row => observer.observe(row));
     return () => observer.disconnect();
   }, [overflow, items]);
-  return <div className="min-w-0 overflow-hidden rounded-2xl border border-ui-line-soft bg-ui-panel/70">
+  return <div className="dashboard-surface min-w-0 overflow-hidden rounded-2xl border border-ui-line-soft bg-ui-panel/70">
     <div id="dashboard-task-scroll" ref={viewport} role="region" aria-label="Today’s due tasks" tabIndex={overflow ? 0 : undefined}
       aria-describedby={overflow ? 'dashboard-task-scroll-note' : undefined} onScroll={updateRange}
       className={overflow ? 'overflow-y-auto overscroll-y-contain [scrollbar-gutter:stable] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ink-amber-400' : ''}>

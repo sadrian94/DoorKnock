@@ -1,6 +1,6 @@
 import colors from 'tailwindcss/colors';
 
-// Explicit fallbacks retain Classic's original Tailwind colors, including alpha variants.
+// Semantic colors use the active appearance palette; fallbacks cover unset roles and alpha variants.
 const themed = (name, hex) => {
   const rgb = hex.match(/\w\w/g).map(value => parseInt(value, 16)).join(' ');
   return `rgb(var(--ui-${name}, ${rgb}) / <alpha-value>)`;

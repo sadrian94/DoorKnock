@@ -31,13 +31,13 @@ export function ApplicationAnalyticsView({ data, displayDate, onSelectJob }: {
     && (selectedKey === 'applied' || !!row.milestones[selectedKey])) : [];
 
   return (
-    <section className="rounded-2xl border border-ui-line-soft bg-ui-panel/30 p-5" aria-labelledby="conversion-title">
+    <section className="dashboard-surface rounded-2xl border border-ui-line-soft bg-ui-panel/30 p-5" aria-labelledby="conversion-title">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 id="conversion-title" className="font-semibold text-ui-heading">Application conversions</h3>
           <p className="mt-1 text-sm text-ui-muted">Grouped by application date, with outcomes recorded through {displayDate(data.through_date)}.</p>
         </div>
-        <fieldset className="flex flex-wrap gap-1 rounded-lg border border-ui-line p-1">
+        <fieldset className="dashboard-conversion-range flex flex-wrap gap-1 rounded-lg border border-ui-line p-1">
           <legend className="sr-only">Application date range</legend>
           {ranges.map(({ id, label }) => (
             <label key={id} className="relative cursor-pointer">
@@ -60,7 +60,7 @@ export function ApplicationAnalyticsView({ data, displayDate, onSelectJob }: {
           <dl className="grid gap-4 rounded-xl border border-ui-line-soft bg-ui-panel/70 p-3 sm:grid-cols-2" aria-label="Conversion summary">
             <div>
               <dt className="text-xs text-ui-muted">Application → interview</dt>
-              <dd className="mt-0.5 text-2xl font-semibold tabular-nums text-ui-heading">{formatPercent(percent(cohort.with_interview, cohort.applications))}</dd>
+              <dd className="dashboard-conversion-value mt-0.5 text-2xl font-semibold tabular-nums text-ui-heading">{formatPercent(percent(cohort.with_interview, cohort.applications))}</dd>
               <dd className="text-xs text-ui-muted">{cohort.with_interview} of {cohort.applications} applications</dd>
             </div>
             <div>
@@ -82,8 +82,8 @@ export function ApplicationAnalyticsView({ data, displayDate, onSelectJob }: {
                       <span className="font-semibold">{count}</span><span className="ml-2 text-xs text-ui-muted">{formatPercent(rate)} <span aria-hidden="true">›</span></span>
                     </span>
                   </button>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ui-raised" aria-hidden="true">
-                    <div className="h-full rounded-full bg-ui-fill-amber-500/85" style={{ width: `${rate ?? 0}%` }} />
+                  <div className="dashboard-conversion-track mt-1.5 h-2 overflow-hidden rounded-full bg-ui-raised" aria-hidden="true">
+                    <div className="dashboard-conversion-bar h-full rounded-full bg-ui-fill-amber-500/85" style={{ width: `${rate ?? 0}%` }} />
                   </div>
                 </li>
               );

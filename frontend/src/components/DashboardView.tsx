@@ -97,17 +97,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {hasError && <p role="alert" className="text-sm text-ui-ink-red-300">The latest dashboard refresh failed. The last loaded records are shown; refresh before recording more progress.</p>}
-      <dl aria-label="Application overview" className="grid grid-cols-2 divide-ui-line-soft overflow-hidden rounded-2xl border border-ui-line-soft bg-ui-panel/70 md:grid-cols-4 md:divide-x">
+      <dl aria-label="Application overview" className="dashboard-surface grid grid-cols-2 divide-ui-line-soft overflow-hidden rounded-2xl border border-ui-line-soft bg-ui-panel/70 md:grid-cols-4 md:divide-x">
         {cards.map((card, index) => <div key={card.label} className={`min-w-0 px-3 py-3 sm:px-4 ${index % 2 ? 'border-l border-ui-line-soft md:border-l-0' : ''} ${index > 1 ? 'border-t border-ui-line-soft md:border-t-0' : ''}`}>
           <dt className="text-xs text-ui-muted">{card.label}</dt>
-          <dd className={`mt-1 text-2xl font-semibold tabular-nums tracking-tight ${index >= 2 ? 'text-ui-ink-amber-400' : 'text-ui-heading'}`}>{card.value}</dd>
+          <dd className={`mt-1 text-2xl font-semibold tabular-nums tracking-tight ${index >= 2 ? 'text-ui-ink-amber-400' : 'text-ui-heading'} ${index === 3 ? 'dashboard-conversion-value' : ''}`}>{card.value}</dd>
           <dd className="mt-1 break-words text-xs text-ui-muted">{card.note}</dd>
         </div>)}
       </dl>
       <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <DailyActions groups={groups} today={today} refreshToken={data} onSelectJob={onSelectJob} onRecorded={onApplicationsChanged} />
         <aside className="grid min-w-0 gap-2 md:pt-12" aria-label="Upcoming and email review">
-          <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-ui-line-soft bg-ui-panel/70 p-3 sm:p-4">
+          <div className="dashboard-surface flex min-w-0 items-start gap-3 rounded-2xl border border-ui-line-soft bg-ui-panel/70 p-3 sm:p-4">
             <span className="rounded-lg bg-ui-fill-amber-500/10 p-2 text-ui-ink-amber-400"><CalendarClock className="h-4 w-4" aria-hidden="true" /></span>
             <div className="min-w-0"><h3 className="text-sm font-semibold text-ui-heading">Coming up next</h3>
               <p className="mt-1 break-words text-xs text-ui-body">{interview ? `${interview.item.company} · ${interview.item.title}` : 'No upcoming interview'}</p>
@@ -122,7 +122,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div><h3 id="analytics-heading" className="text-xl font-semibold text-ui-heading">Analytics</h3><p className="mt-1 text-xs text-ui-muted">Review application outcomes and how often you’re applying.</p></div>
         <div className="grid gap-3 lg:grid-cols-2">
         {data.analytics && <ApplicationAnalyticsView data={data.analytics} onSelectJob={onSelectJob} displayDate={(value) => formatDate(value, settings.timezone, { month: 'short', day: 'numeric', year: 'numeric' })} />}
-        <section className="min-w-0 rounded-2xl border border-ui-line-soft bg-ui-panel/70 p-5" aria-label="Weekly applications sent">
+        <section className="dashboard-surface min-w-0 rounded-2xl border border-ui-line-soft bg-ui-panel/70 p-5" aria-label="Weekly applications sent">
           <h3 className="font-semibold text-ui-heading">Applications sent by week</h3>
           <p className="mt-1 text-xs text-ui-muted">Last 12 calendar weeks · independent of the conversion filter</p>
           <dl className="mt-3 grid grid-cols-3 gap-2" aria-label="Weekly application metrics">
@@ -149,7 +149,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     aria-label={`Week of ${displayDate(week.week_start)}: ${week.count} applications`}
                     className="relative flex h-full min-w-0 flex-1 items-end justify-center rounded-t hover:bg-ui-raised/50 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-ink-amber-400">
                     {week.count > 0 && <span aria-hidden="true" className="pointer-events-none absolute left-1/2 mb-0.5 -translate-x-1/2 text-[0.625rem] tabular-nums text-ui-body" style={{ bottom: height }}>{week.count}</span>}
-                    <span aria-hidden="true" className={`w-full max-w-7 rounded-t ${viewedWeek === week ? 'bg-ui-fill-amber-500' : 'bg-ui-fill-amber-500/35'}`} style={{ height }} />
+                    <span aria-hidden="true" className={`dashboard-weekly-bar w-full max-w-7 rounded-t ${viewedWeek === week ? 'bg-ui-fill-amber-500' : 'bg-ui-fill-amber-500/35'}`} style={{ height }} />
                   </button>;
                 })}
               </div>

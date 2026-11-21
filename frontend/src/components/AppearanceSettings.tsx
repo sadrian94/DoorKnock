@@ -21,15 +21,15 @@ export function AppearanceSettings() {
       <fieldset>
         <legend className="mb-3 text-sm font-medium text-ui-secondary">Interface style</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          {(['classic', 'calm'] as const).map(style => (
+          {(['grove', 'calm'] as const).map(style => (
             <label key={style} className={`appearance-choice cursor-pointer rounded-lg border p-4 ${preference.style === style ? 'border-ui-ink-amber-500 bg-ui-fill-amber-950/20' : 'border-ui-line bg-ui-page'}`}>
               <div className={`appearance-swatch appearance-swatch-${style}`} aria-hidden="true"><span /><span /><span /></div>
               <span className="mt-3 flex items-center gap-2 text-sm font-semibold text-ui-heading">
                 <input type="radio" name="appearance-style" value={style} checked={preference.style === style}
                   onChange={() => change({ ...preference, style })} className="accent-ui-ink-amber-500" />
-                {style === 'classic' ? 'Classic' : 'Calm'}
+                {style === 'grove' ? 'Grove' : 'Calm'}
               </span>
-              <span className="mt-1 block text-xs text-ui-muted">{style === 'classic' ? 'Original dark style · default' : 'Softer surfaces, more space, restrained accents'}</span>
+              <span className="mt-1 block text-xs text-ui-muted">{style === 'grove' ? 'Olive-black surfaces, warm gold and sage · dark only' : 'Softer surfaces, more space, restrained accents'}</span>
             </label>
           ))}
         </div>

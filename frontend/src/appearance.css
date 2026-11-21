@@ -1,4 +1,4 @@
-/* Calm is opt-in. Classic uses the exact fallbacks in tailwind.config.js. */
+/* Calm supports light and dark. Grove shares dark semantic colors and overrides its palette below. */
 html[data-appearance="calm"][data-color-mode="light"] {
   --ui-heading: 32 44 62;
   --ui-primary: 37 52 74;
@@ -92,7 +92,8 @@ html[data-appearance="calm"][data-color-mode="light"] {
   --ui-ink-amber-100: 124 59 0;
 }
 
-html[data-appearance="calm"][data-color-mode="dark"] {
+html[data-appearance="calm"][data-color-mode="dark"],
+html[data-appearance="grove"][data-color-mode="dark"] {
   --ui-heading: 232 238 247;
   --ui-primary: 225 233 245;
   --ui-secondary: 209 220 236;
@@ -185,6 +186,80 @@ html[data-appearance="calm"][data-color-mode="dark"] {
   --ui-ink-amber-100: 244 182 78;
 }
 
+/* Grove brings the Dashboard preview's palette to every view. */
+html[data-appearance="grove"][data-color-mode="dark"] {
+  --grove-inset: 21 24 21;
+  --ui-heading: 245 243 233;
+  --ui-primary: 245 243 233;
+  --ui-secondary: 224 230 218;
+  --ui-body-text: 207 216 202;
+  --ui-muted: 173 183 169;
+  --ui-subtle: 161 169 157;
+  --ui-faint: 149 158 146;
+  --ui-page: 17 19 17;
+  --ui-body-bg: var(--ui-page);
+  --ui-panel: 26 29 25;
+  --ui-raised: 37 45 35;
+  --ui-hover: 44 53 42;
+  --ui-fill-muted: 70 83 65;
+  --ui-line-soft: 48 55 47;
+  --ui-line: 69 81 62;
+  --ui-line-strong: 105 123 98;
+  --ui-line-subtle: 39 46 38;
+  --ui-overlay: 7 9 7;
+  --ui-on-action: 33 26 16;
+  --ui-on-action-icon: var(--ui-on-action);
+  --ui-brand-mark: var(--ui-on-action);
+  --ui-fill-amber-500: 239 196 123;
+  --ui-fill-amber-600: 226 178 105;
+  --ui-fill-amber-700: 191 139 72;
+  --ui-fill-amber-800: 75 55 30;
+  --ui-fill-amber-950: 53 42 26;
+  --ui-ink-amber-100: 255 231 187;
+  --ui-ink-amber-200: 249 216 162;
+  --ui-ink-amber-300: 249 216 162;
+  --ui-ink-amber-400: 239 196 123;
+  --ui-ink-amber-500: 239 196 123;
+  --ui-line-amber-400: 249 216 162;
+  --ui-line-amber-500: 192 151 89;
+  --ui-line-amber-700: 135 104 60;
+  --ui-line-amber-800: 135 104 60;
+  --ui-line-amber-900: 105 82 50;
+  --ui-line-amber-950: 105 82 50;
+  --ui-fill-emerald-950: 41 58 42;
+  --ui-ink-emerald-300: 209 232 196;
+  --ui-ink-emerald-400: 182 215 161;
+  --ui-ink-emerald-500: 155 192 133;
+  --ui-line-emerald-500: 155 192 133;
+  --ui-line-emerald-700: 93 119 82;
+  --ui-line-emerald-800: 93 119 82;
+  --ui-line-emerald-950: 93 119 82;
+  --ui-chart-weekly-bar: 100 123 94;
+  --ui-chart-track: 45 54 43;
+  --ui-radius-lg: 0.45rem;
+  --ui-radius-xl: 0.6rem;
+  --ui-radius-2xl: 0.8rem;
+}
+
+html[data-appearance="grove"] .app-navbar { background-color: rgb(var(--grove-inset)); }
+html[data-appearance="grove"] .app-brand-mark {
+  background: rgb(var(--ui-fill-amber-500));
+  border-color: transparent;
+  box-shadow: none;
+}
+html[data-appearance="grove"] .dashboard-conversion-value { color: rgb(var(--ui-ink-emerald-400)); }
+html[data-appearance="grove"] .dashboard-surface { background-color: rgb(var(--ui-panel)); }
+html[data-appearance="grove"] button.dashboard-surface:hover { background-color: rgb(var(--ui-raised)); }
+html[data-appearance="grove"] .dashboard-conversion-range input:checked + span {
+  background-color: rgb(var(--ui-fill-emerald-950));
+  color: rgb(var(--ui-ink-emerald-400));
+}
+html[data-appearance="grove"] .dashboard-conversion-track { background-color: rgb(var(--ui-chart-track)); }
+html[data-appearance="grove"] .dashboard-conversion-bar { background-color: rgb(var(--ui-ink-emerald-400)); }
+html[data-appearance="grove"] button[aria-pressed="false"] > .dashboard-weekly-bar {
+  background-color: rgb(var(--ui-chart-weekly-bar));
+}
+
 html[data-appearance="calm"] {
   --ui-radius-lg: 0.4375rem;
   --ui-radius-xl: 0.5625rem;
@@ -201,7 +276,7 @@ html[data-appearance="calm"] .app-brand-mark {
   border-color: rgb(var(--ui-line-soft));
 }
 html[data-appearance="calm"] .app-main :is(.p-5, .p-6) { padding: 1.625rem; }
-html[data-appearance="calm"] :is(button, a, input, select, textarea, summary):focus-visible {
+html[data-appearance] :is(button, a, input, select, textarea, summary):focus-visible {
   outline: 2px solid rgb(var(--ui-ink-amber-500));
   outline-offset: 0.1875rem;
 }
@@ -213,16 +288,17 @@ html[data-appearance="calm"] :is(button, a, input, select, textarea, summary):fo
 .appearance-swatch span:nth-child(2) { flex: 1; }
 .appearance-swatch span:last-child { width: 12%; height: 0.75rem; margin-top: auto; }
 /* Fixed samples deliberately illustrate each style regardless of the current selection. */
-.appearance-swatch-classic { background: #020617; border: 1px solid #334155; }
-.appearance-swatch-classic span { background: #1e293b; }
-.appearance-swatch-classic span:last-child { background: #d97706; }
+.appearance-swatch-grove { background: #111311; border: 1px solid #30372f; }
+.appearance-swatch-grove span { background: #252d23; }
+.appearance-swatch-grove span:nth-child(2) { background: #1a1d19; border: 1px solid #30372f; }
+.appearance-swatch-grove span:last-child { background: #efc47b; }
 .appearance-swatch-calm { background: #f7f8fa; border: 1px solid #dce2eb; }
 .appearance-swatch-calm span { background: #e7edf4; }
 .appearance-swatch-calm span:nth-child(2) { background: #ffffff; border: 1px solid #dce2eb; }
 .appearance-swatch-calm span:last-child { background: #9b5104; }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-appearance="calm"] *, html[data-appearance="calm"] *::before, html[data-appearance="calm"] *::after {
+  html[data-appearance] *, html[data-appearance] *::before, html[data-appearance] *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

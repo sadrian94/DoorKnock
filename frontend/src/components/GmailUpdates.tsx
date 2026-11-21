@@ -256,7 +256,7 @@ export const GmailUpdates: React.FC<Props> = ({ onApplicationsChanged, onOpenSet
   return <>
     <button id="dashboard-gmail" data-workspace-entry="gmail-workspace" type="button" aria-haspopup="dialog" aria-controls="gmail-workspace"
       onClick={event => { setEntry(event.currentTarget); setShowDetail(false); }}
-      className="flex w-full items-center gap-2 rounded-2xl border border-ui-line-soft bg-ui-panel/70 px-4 py-3 text-left hover:bg-ui-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-ink-amber-400">
+      className="dashboard-surface flex w-full items-center gap-2 rounded-2xl border border-ui-line-soft bg-ui-panel/70 px-4 py-3 text-left hover:bg-ui-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-ink-amber-400">
       <Mail className="h-4 w-4 shrink-0 text-ui-ink-amber-400" aria-hidden="true" /><span className="min-w-0 flex-1 text-sm font-semibold text-ui-heading">Gmail updates</span>
       <span className="shrink-0 text-xs text-ui-muted">{loading ? 'Checking…' : reconnect ? 'Reconnect' : connected || counts.pending > 0 ? `${counts.pending} to review` : 'Setup needed'}</span><ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ui-muted" />
     </button>
