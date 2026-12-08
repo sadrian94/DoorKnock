@@ -406,3 +406,20 @@ async def test_additional_experiences_enforces_v2_evidence_and_alignment(tmp_pat
             "suggestion": "Specify text items",
         }],
     }, data["resume"], "resume")
+
+
+def test_cover_letter_addressing_normalizes_empty_and_aligns_salutation_to_recipient():
+    from app.tailor.engine import _normalize_letter_addressing
+
+    assert _normalize_letter_addressing({"recipient_title": "", "salutation": None}, "Apex Logistics") == (
+        "Hiring Team",
+        "Apex Logistics Hiring Team",
+    )
+    assert _normalize_letter_addressing(
+        {"recipient_title": "To: Director of Operations", "salutation": ""},
+        "Apex Logistics",
+    ) == ("Director of Operations", "Director of Operations")
+    assert _normalize_letter_addressing(
+        {"recipient_title": "Hiring Team", "salutation": "Dear Alex Rivera,"},
+        "Apex Logistics",
+    ) == ("Hiring Team", "Alex Rivera")

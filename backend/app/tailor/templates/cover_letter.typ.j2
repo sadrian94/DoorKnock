@@ -45,8 +45,7 @@
   columns: (1fr, auto),
   [
     #text(weight: "bold")[{{ letter.recipient_title | typst_markup }}] \
-    {{ letter.company_name | typst_markup }}
-    {% if letter.company_location %} \
+    {{ letter.company_name | typst_markup }}{% if letter.company_location and letter.company_location.strip() %} \
     {{ letter.company_location | typst_markup }}{% endif %}
   ],
   [

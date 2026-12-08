@@ -60,6 +60,22 @@ def _resume_skills_without_coursework_labels(skills):
         cleaned.append(entry)
     return cleaned
 
+
+def _normalize_letter_addressing(letter_payload: Optional[Dict[str, Any]], company: str) -> tuple[str, str]:
+    """Keep cover-letter recipient and salutation aligned when either field is blank or defaulted."""
+    payload = letter_payload or {}
+    raw_recipient = re.sub(r"^To:\s*", "", str(payload.get("recipient_title") or "").strip(), flags=re.IGNORECASE).strip()
+    recipient_title = raw_recipient or "Hiring Team"
+    raw_salutation = str(payload.get("salutation") or "").strip()
+    raw_salutation = re.sub(r"^Dear\s+", "", raw_salutation, flags=re.IGNORECASE).rstrip(",").strip()
+    if raw_salutation:
+        salutation = raw_salutation
+    elif raw_recipient and raw_recipient.casefold() != "hiring team":
+        salutation = raw_recipient
+    else:
+        salutation = f"{company} Hiring Team"
+    return recipient_title, salutation
+
 def _application_key(job_data: Dict[str, Any]) -> str:
     if job_data.get("id"):
         return str(job_data["id"])
@@ -528,7 +544,8 @@ async def tailor_application_documents(
                 "- Use supported JD terms in one or two concrete examples, preserving original domains and boundaries. Never parrot full JD sentences or echo requirements back as hollow claims.\n"
                 "- Ban generative boilerplate: 'directly aligns with', 'testament to', 'I welcome the opportunity to discuss', 'Holding a degree...', 'foster', 'elevate', 'harness', 'seamless', 'delve'.\n"
                 "- Keep syntax active, direct, and speech-shaped. Never invent unverified candidate facts or metrics.\n"
-                'Return {"paragraphs": ["<p1>", "<p2>", "<p3>", "<p4>"], "recipient_title": "<targeted title e.g. Engineering Hiring Team>", "salutation": "<clean name without Dear, e.g. TRG Engineering Team>"}.'
+                "- Set recipient_title and salutation to address the same person, title, or hiring team; do not pair a named title in recipient_title with an unrelated generic team in salutation.\n"
+                'Return {"paragraphs": ["<p1>", "<p2>", "<p3>", "<p4>"], "recipient_title": "<targeted title or team, e.g. Engineering Hiring Team>", "salutation": "<matching name or title without Dear, e.g. Engineering Hiring Team>"}.'
             )
             letter_payload = await _generate_part(client, context, cover_letter_prompt, ("paragraphs",))
 
@@ -570,15 +587,16 @@ async def tailor_application_documents(
         },
     }
 
+    recipient_title, salutation = _normalize_letter_addressing(letter_payload, company)
     letter_context = {
         "candidate": active_candidate,
         "letter": {
-            "recipient_title": (letter_payload or {}).get("recipient_title", "Hiring Team"),
-            "company_name": (letter_payload or {}).get("company_name", company),
-            "company_location": (letter_payload or {}).get("company_location", location),
-            "date": (letter_payload or {}).get("date", now_date),
-            "subject_role": (letter_payload or {}).get("subject_role", title),
-            "salutation": re.sub(r"^Dear\s+", "", str((letter_payload or {}).get("salutation") or f"{company} Hiring Team").strip(), flags=re.IGNORECASE).rstrip(",").strip(),
+            "recipient_title": recipient_title,
+            "company_name": str((letter_payload or {}).get("company_name") or company).strip() or company,
+            "company_location": str((letter_payload or {}).get("company_location") if (letter_payload or {}).get("company_location") is not None else location).strip(),
+            "date": str((letter_payload or {}).get("date") or now_date).strip() or now_date,
+            "subject_role": str((letter_payload or {}).get("subject_role") or title).strip() or title,
+            "salutation": salutation,
             "paragraphs": (letter_payload or {}).get("paragraphs", []),
         },
     }

@@ -38,7 +38,7 @@ For an ordinary resume request, create one initial version. When the saved one-p
    - Use terms from the posting only when they accurately describe the candidate's evidence.
    - Review the finished resume for substance, not just page count: give a relevant project enough room to show method, validation, and result when the evidence supports them. Do not shrink useful content merely to leave white space or meet a visual utilization target.
    - Write the resume summary as a brief overview of relevant work and strengths, not an accomplishment bullet or a stack of target-role keywords. Supported JD terms are welcome when they clarify the work. Lead with what the candidate has done; mention a transition only when needed to clarify the fit, and do so once. Give the cover letter a concrete opening tied to the role. Do not repeat the same skills list in both places.
-   - Check the letter header and signature for a generic profile headline that conflicts with the target role. A role-specific subject line is enough; do not imply the candidate already holds the target title.
+   - Check the letter header and signature for a generic profile headline that conflicts with the target role. A role-specific subject line is enough; do not imply the candidate already holds the target title. Keep `recipient_title` and `salutation` aligned to the same person, title, or team (e.g., if `recipient_title` names a specific director or team, address that same title or person in `salutation` instead of switching to an unrelated Hiring Team label).
    - When a key requirement has no convincing evidence, use `doorknock-refine` to look for existing detail or ask for facts. Do not fabricate a bridge.
 
 ## Contribution-first writing and independent critique
