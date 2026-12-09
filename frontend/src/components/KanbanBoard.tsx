@@ -171,6 +171,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
           <div className="flex items-center justify-center h-64 text-ui-muted">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ui-line-amber-500"></div>
           </div>
+        ) : hideEmptyStages && emptyStagesCount === STAGES_CONFIG.length ? (
+          <p className="p-8 text-center text-sm text-ui-muted">No applications in the pipeline.</p>
         ) : (
           <div className="flex gap-4 items-start min-w-max pb-4">
             {STAGES_CONFIG.map((col) => {

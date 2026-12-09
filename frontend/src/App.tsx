@@ -8,6 +8,29 @@ import { SettingsView } from './components/SettingsView';
 import { DashboardView } from './components/DashboardView';
 import type { Job, KanbanBoardResponse, DashboardSummary } from './types';
 import { useTimeSettings } from './timeSettings';
+import { useCollection } from './useCollection';
+
+function savedJobsFrom(body: unknown): Job[] {
+  const jobs = (body as { jobs?: unknown } | null)?.jobs;
+  if (!Array.isArray(jobs)) throw new Error('Invalid saved jobs response');
+  return jobs;
+}
+
+function pipelineFrom(body: unknown): KanbanBoardResponse {
+  const board = body as KanbanBoardResponse | null;
+  if (!board?.stages || typeof board.stages !== 'object' || Array.isArray(board.stages) ||
+      !Object.values(board.stages).every(Array.isArray) || !Number.isInteger(board.total_applications) || board.total_applications < 0) {
+    throw new Error('Invalid pipeline response');
+  }
+  return board;
+}
+
+function CollectionNotice({ label, stale, retry }: { label: string; stale: boolean; retry: () => void }) {
+  return <div role="alert" className="mx-auto my-4 max-w-7xl px-6 text-sm text-ui-body">
+    {stale ? `Could not refresh ${label}. Showing the last successful result.` : `Could not load ${label}.`}
+    <button type="button" onClick={retry} className="ml-3 font-semibold text-ui-ink-amber-400 underline">Retry</button>
+  </div>;
+}
 
 type Tab = 'dashboard' | 'saved' | 'kanban' | 'settings';
 const tabFromHash = (): Tab => {
@@ -22,14 +45,10 @@ export const App: React.FC = () => {
     window.location.hash = tab;
     setCurrentTab(tab);
   };
-  const [savedJobs, setSavedJobs] = useState<Job[]>([]);
-  const [kanbanData, setKanbanData] = useState<KanbanBoardResponse>({
-    stages: {},
-    total_applications: 0,
-  });
+  const { data: savedJobs, status: jobsStatus, refresh: fetchSavedJobs } = useCollection('/api/jobs/saved', savedJobsFrom);
+  const { data: kanbanData, status: boardStatus, refresh: fetchKanban } = useCollection('/api/pipeline/kanban', pipelineFrom);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
-  const [isLoadingJobs, setIsLoadingJobs] = useState<boolean>(true);
-  const [isLoadingKanban, setIsLoadingKanban] = useState<boolean>(true);
+
   const [isLoadingDetail, setIsLoadingDetail] = useState<boolean>(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -48,37 +67,6 @@ export const App: React.FC = () => {
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  const fetchSavedJobs = async () => {
-    try {
-      setIsJobsLoading(true);
-      const res = await fetch('/api/jobs/saved');
-      if (res.ok) {
-        const data = await res.json();
-        setSavedJobs(data.jobs || []);
-      }
-    } catch (e) {
-      console.error('Failed to fetch saved jobs:', e);
-    } finally {
-      setIsJobsLoading(false);
-    }
-  };
-
-  const setIsJobsLoading = (loading: boolean) => setIsLoadingJobs(loading);
-
-  const fetchKanban = async () => {
-    try {
-      setIsLoadingKanban(true);
-      const res = await fetch('/api/pipeline/kanban');
-      if (res.ok) {
-        const data = await res.json();
-        setKanbanData(data);
-      }
-    } catch (e) {
-      console.error('Failed to fetch kanban board:', e);
-    } finally {
-      setIsLoadingKanban(false);
-    }
-  };
 
   const fetchDashboard = async () => {
     setIsLoadingDashboard(true);
@@ -95,10 +83,6 @@ export const App: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    fetchSavedJobs();
-    fetchKanban();
-  }, []);
 
   useEffect(() => {
     if (currentTab === 'dashboard') fetchDashboard();
@@ -171,8 +155,8 @@ export const App: React.FC = () => {
       <Navbar
         currentTab={currentTab}
         onTabChange={changeTab}
-        savedCount={savedJobs.length}
-        kanbanCount={kanbanData.total_applications}
+        savedCount={savedJobs?.length}
+        kanbanCount={kanbanData?.total_applications}
         onOpenImport={() => setIsImportModalOpen(true)}
       />
 
@@ -189,19 +173,25 @@ export const App: React.FC = () => {
             onOpenSettings={() => changeTab('settings')}
           />
         ) : currentTab === 'saved' ? (
-          <SavedJobsView
-            jobs={savedJobs}
+          <>
+          {jobsStatus === 'error' && <CollectionNotice label="saved jobs" stale={savedJobs !== null} retry={fetchSavedJobs} />}
+          {(savedJobs !== null || jobsStatus === 'loading') && <SavedJobsView
+            jobs={savedJobs ?? []}
             onSelectJob={handleSelectJob}
             onStartApplication={handleStartApplication}
             onOpenImport={() => setIsImportModalOpen(true)}
-            isLoading={isLoadingJobs}
-          />
+            isLoading={savedJobs === null}
+          />}
+          </>
         ) : currentTab === 'kanban' ? (
-          <KanbanBoard
-            stages={kanbanData.stages}
+          <>
+          {boardStatus === 'error' && <CollectionNotice label="the pipeline" stale={kanbanData !== null} retry={fetchKanban} />}
+          {(kanbanData !== null || boardStatus === 'loading') && <KanbanBoard
+            stages={kanbanData?.stages ?? {}}
             onSelectJob={handleSelectJob}
-            isLoading={isLoadingKanban}
-          />
+            isLoading={kanbanData === null}
+          />}
+          </>
         ) : (
           <SettingsView />
         )}

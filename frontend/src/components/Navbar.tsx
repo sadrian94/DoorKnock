@@ -6,8 +6,8 @@ type Tab = 'dashboard' | 'saved' | 'kanban' | 'settings';
 interface NavbarProps {
   currentTab: Tab;
   onTabChange: (tab: Tab) => void;
-  savedCount: number;
-  kanbanCount: number;
+  savedCount?: number;
+  kanbanCount?: number;
   onOpenImport: () => void;
 }
 
@@ -62,7 +62,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className={`text-xs px-2 py-0.5 rounded-full ${
               currentTab === 'saved' ? 'bg-ui-fill-amber-800/80 text-ui-ink-amber-100' : 'bg-ui-raised text-ui-muted'
             }`}>
-              {savedCount}
+              {savedCount ?? '—'}
             </span>
           </button>
 
@@ -79,7 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className={`text-xs px-2 py-0.5 rounded-full ${
               currentTab === 'kanban' ? 'bg-ui-fill-amber-800/80 text-ui-ink-amber-100' : 'bg-ui-raised text-ui-muted'
             }`}>
-              {kanbanCount}
+              {kanbanCount ?? '—'}
             </span>
           </button>
           <button onClick={() => onTabChange('settings')}
