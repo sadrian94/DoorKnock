@@ -1,6 +1,6 @@
 ---
 name: doorknock-scout
-description: "Target intelligence and gatekeeper reconnaissance for target employers using linkedin-mcp-server. Discovers hiring managers, technical recruiters, and peers, extracts authentic hooks, and persists contacts. (Pillar 1: 辨門)"
+description: Research a requested employer, role or contact. Report sourced findings; save contacts only on request.
 version: 1.0.0
 author: DoorKnock Team
 platforms: [windows, macos, linux]
@@ -17,7 +17,7 @@ Use this skill to conduct reconnaissance on target companies, identify key decis
 
 1. **Strategic Power Structure (辨明虛實與權力結構)**:
    - Resumes sent through public ATS portals enter an anonymous queue. Identifying and engaging the real person living with the business problem breaks informational asymmetry.
-   - For every target opportunity, identify up to 3 distinct personas:
+   - Choose the persona relevant to the request, not a quota:
      - **Hiring Manager / Tech Lead**: Owns the team, budget, and pain points.
      - **In-House Recruiter**: Screens candidates and controls interview scheduling.
      - **Direct Peer / Alumni**: Understands daily team rhythm, tech stack, and culture.
@@ -26,7 +26,7 @@ Use this skill to conduct reconnaissance on target companies, identify key decis
 3. **Hard Boundaries**:
    - **Zero Autonomous Send**: NEVER send messages, connection requests, or modify external profiles autonomously. DoorKnock scouts and drafts; the user executes.
    - **Zero PII Leaks**: Never hardcode candidate PII into skills or source code.
-   - **Deterministic Persistence**: Store gatekeeper profiles into DoorKnock SQLite `contacts` table and write findings to `workspace/applications/<folder>/gatekeeper-recon.json`.
+   - **Research is read-only**: Return findings in chat. Do not import a job, save a contact, write a file, or initiate outreach unless that separate action was requested.
 
 ---
 
@@ -46,22 +46,20 @@ Use this skill to conduct reconnaissance on target companies, identify key decis
 ## Workflow Steps
 
 ### Step 1: Target Context & Role Intake
-- Retrieve job details from DoorKnock database:
-  - Read `jobs` table by `job_id` or examine target company name, title, workplace type, and job description.
-- Identify the target department and keywords (e.g. "Enterprise Analytics", "Cloud Infrastructure", "Supply Chain BI").
+- Start with the supplied company, role or posting, or read the identified existing job. No stored job is required.
 
 ### Step 2: Company Reconnaissance
 - Query `get_company_profile` to establish official company URN, size, headquarters, and tech leadership structure.
 - Check `get_company_posts` to discover recent engineering announcements, product launches, or team expansion posts.
 
 ### Step 3: Gatekeeper Discovery
-- Search for the 3 key personas using `search_people`:
+- Search only for the requested persona using `search_people`; possible searches include:
   1. **Hiring Manager**: `keywords="Engineering Manager [Domain]"`, `current_company="[Company]"`
   2. **Technical Recruiter**: `keywords="Technical Recruiter OR Talent Partner"`, `current_company="[Company]"`
   3. **Peer / Alumni**: `keywords="[Role Title]"`, `current_company="[Company]"`
 - For top candidate profiles, inspect details with `get_person_profile`:
   - Verify current tenure and team scope.
-  - Check for shared alumni ties (e.g. WGU or regional tech meetups).
+  - Mention a shared affiliation only when verified and relevant.
 
 ### Step 4: Extract Authentic Hooks
 - Identify 1-2 concrete, verifiable discussion hooks:
@@ -69,26 +67,8 @@ Use this skill to conduct reconnaissance on target companies, identify key decis
   - A specific repository, framework, or standard they advocate.
   - Shared professional or community context.
 
-### Step 5: Persistence to DoorKnock DB & Local Workspace
-- Record discovered contacts into DoorKnock DB via FastAPI endpoint or Python helper:
-  - `POST /api/jobs/{job_id}/contacts`
-  - Body:
-    ```json
-    {
-      "name": "<Gatekeeper Name>",
-      "role_title": "<Role Title>",
-      "contact_type": "hiring_manager",
-      "linkedin_url": "https://linkedin.com/in/...",
-      "notes": "<Authentic hook and context notes>"
-    }
-    ```
-- Save structured JSON to:
-  `workspace/applications/YYYY-MM-DD-[company]-[position]/gatekeeper-recon.json`
+### Report first; retain only on request
 
----
+Return the relevant name and current role, the source supporting that match, and any uncertainty about hiring responsibility. Distinguish a documented team issue from a possible conversation topic. Stop here for research-only requests.
 
-## Deliverables & Next Step Handoff
-
-Upon completing reconnaissance:
-1. Provide a concise summary to the user highlighting the discovered decision-maker and the exact hook identified.
-2. Signal readiness to proceed to **`doorknock-tailor`** (to align resume bullets with the team pain point) and **`doorknock-knock`** (to draft the personalized outreach messages).
+If the user requests saving, verify the intended job and contact before writing. For a contact record, use `POST /api/jobs/{job_id}/contacts` and read back the saved contact on that job. For a requested file, use the resolved existing application directory. Do not duplicate findings across both destinations by default.

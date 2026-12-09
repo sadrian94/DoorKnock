@@ -66,7 +66,7 @@ Hand off a contribution brief, not just copied bullets: strongest supported hiri
 ## Operating Workflow
 
 ### Step 1: Audit the evidence
-- Read `workspace/master_resume/master_evidence.yaml` and `workspace/profile.yaml`. Do not read, create, or synchronize a plaintext master-resume copy.
+- Read the relevant evidence and supporting sources. Read identity metadata only if needed. Do not create or synchronize a plaintext master-resume copy.
 - For a comprehensive audit without a target role, inventory every experience, project, skill group, education item, and certification. Find contradictions, unsupported outcomes, ambiguous ownership, missing validation, and evidence-class confusion. Prioritize gaps that could change future Data/BI, Business Systems, or Operations applications.
 - For a target role, map its few material requirements to specific evidence IDs or explicit gaps. A job posting states employer needs, never candidate history.
 - Inspect sparse entries for purpose, personal contribution, method, checks, result, and limits. A project can need more than one bullet.
@@ -80,8 +80,8 @@ Hand off a contribution brief, not just copied bullets: strongest supported hiri
 - Leave an unsupported qualification as a gap. Do not turn transferable work into direct professional experience.
 
 ### Step 3: Persist and verify
-- Back up `master_evidence.yaml` before changing it. Add only confirmed, reusable evidence in the existing schema. Record the source or user-confirmation context and scope of each material new claim when available; mark unresolved claims in the audit, not as verified accomplishments.
-- Update only the YAML master. Check that it parses, review the changed claims against their sources, and run the repository quality gate.
+- Before writing, back up `master_evidence.yaml`. Apply only the approved changes, recording the source, confirmation and scope of material claims. Propose consolidation or deletion separately unless the approval already identifies the affected entries and sources. A backup is not permission to prune.
+- For a private YAML-only edit, parse the result, compare it to the backup, verify changed claims against their sources, and confirm unrelated entries and source IDs are unchanged. Do not run repository pytest for a data-only change. Changes to shared schema, parser or code follow the repository quality gate.
 - Hand off to Tailor with evidence IDs labeled direct, transferable, portfolio, or gap. Keep limitations attached to modeled results and unadopted tools.
 - A comprehensive pass ends only after every experience bullet, project bullet, skill group, education item, and certification has a disposition: confirmed and revised, retained pending confirmation, or removed. Report the YAML changes and the remaining questions; pending claims are not completed verification.
 
@@ -89,6 +89,6 @@ Hand off a contribution brief, not just copied bullets: strongest supported hiri
 
 For a scoped refinement, return a small, prioritized set of complete before/after proposals, not an exhaustive gap inventory. Include the missing contribution dimension, improved reusable record, source basis, and any explicit assumption needing correction. Explain what can improve now without new facts and what remains optional. For a comprehensive audit, keep the full item inventory internally and present the highest-value proposals first rather than overwhelming the candidate with questions.
 
-Reviewing this skill or approving the approach does not itself authorize unconfirmed claims to enter the master bank. Keep proposal drafts in authorized private workspace storage; after content approval, back up and apply only supported or specifically confirmed changes in the existing schema. Do not treat blanket wording approval as confirmation of new tools, quantities or outcomes. Preserve original source statements and IDs so future tailoring can use richer facts without copying one polished sentence for every role.
+Reviewing this skill or approving the approach does not itself authorize unconfirmed claims to enter the master bank. Keep proposal drafts in authorized private workspace storage; after content approval, back up and apply only supported or specifically confirmed changes in the existing schema. Do not treat blanket wording approval as confirmation of new tools, quantities or outcomes. Preserve evidence IDs and provenance outside explicitly approved changes.
 
 Read [the detailed evidence rubric](references/refine-rubric.md) for a deeper audit. A strong entry can be brief; a project may need several lines when method and result would otherwise disappear.
