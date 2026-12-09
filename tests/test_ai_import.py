@@ -90,6 +90,80 @@ def test_import_job_endpoint(client):
         if job_id:
             client.delete(f"/api/jobs/{job_id}")
 
+@pytest.fixture
+def manual_import(tmp_path, monkeypatch):
+    from app.database import get_db, init_db
+    from app.api import import_job
+    from fastapi import BackgroundTasks
+
+    db_path = tmp_path / "manual-import.db"
+    init_db(db_path)
+    monkeypatch.setattr(import_job, "get_db", lambda: get_db(db_path))
+
+    def submit(url, **changes):
+        payload = dict(title="Sample Analyst", company="Sample Employer",
+                       job_description="Synthetic posting", job_url=url)
+        tasks = BackgroundTasks()
+        request = import_job.ImportConfirmedJobRequest.model_validate(payload | changes)
+        result = import_job.import_job(request, tasks)
+        return result, [task.args for task in tasks.tasks]
+
+    return submit, lambda: get_db(db_path)
+
+
+def test_retry_preserves_original_application_and_research(manual_import):
+    submit, connect = manual_import
+    url = "https://jobs.example.test/openings?req=A#detail"
+    first, tasks = submit(url)
+    job_id, app_id = first["job"]["id"], first["application_id"]
+    assert tasks == [(job_id,)]
+    with connect() as conn:
+        conn.execute("UPDATE jobs SET company_recon_status='completed' WHERE id=?", (job_id,))
+        conn.execute("UPDATE applications SET current_stage='applied' WHERE id=?", (app_id,))
+        conn.execute("INSERT INTO timeline_events (id, application_id, event_type, title) "
+                     "VALUES ('event', ?, 'stage_change', 'Applied')", (app_id,))
+        conn.commit()
+        original_job = dict(conn.execute("SELECT * FROM jobs").fetchone())
+    retry, tasks = submit(url, title="Different title", source="another_source")
+    assert retry == {"ok": True, "job": original_job, "application_id": app_id}
+    assert not tasks
+    with connect() as conn:
+        assert conn.execute("SELECT count(*) FROM jobs").fetchone()[0] == 1
+        assert [tuple(r) for r in conn.execute("SELECT id,current_stage FROM applications")] == [(app_id, "applied")]
+        assert [tuple(r) for r in conn.execute("SELECT id,application_id FROM timeline_events")] == [("event", app_id)]
+
+
+def test_distinct_urls_and_url_less_imports_stay_separate(manual_import):
+    submit, _ = manual_import
+    base = "https://jobs.example.test/openings"
+    urls = [base + "?req=A#one", base + "?req=B#one", base + "?req=A#two", None, None, "  "]
+    results = [submit(url) for url in urls]
+    assert len({r["job"]["id"] for r, _ in results}) == len(urls)
+    assert len({r["application_id"] for r, _ in results}) == len(urls)
+    assert all(tasks == [(r["job"]["id"],)] for r, tasks in results)
+
+
+def test_simultaneous_imports_queue_one_recon(manual_import):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    submit, connect = manual_import
+    start = Barrier(4)
+
+    def retry(_):
+        start.wait(timeout=10)
+        return submit("https://jobs.example.test/openings/shared")
+
+    with ThreadPoolExecutor(max_workers=start.parties) as pool:
+        results = list(pool.map(retry, range(start.parties)))
+    first = results[0][0]
+    assert all(result == first for result, _ in results)
+    assert [task for _, tasks in results for task in tasks] == [(first["job"]["id"],)]
+    with connect() as conn:
+        assert conn.execute("SELECT count(*) FROM jobs").fetchone()[0] == 1
+        assert conn.execute("SELECT count(*) FROM applications").fetchone()[0] == 1
+
+
 @pytest.mark.anyio
 async def test_v2_tactical_brief_schema_mappings(synthetic_evidence_file):
     from unittest.mock import AsyncMock

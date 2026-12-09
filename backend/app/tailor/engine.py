@@ -584,6 +584,7 @@ async def tailor_application_documents(
             "skills": _resume_skills_without_coursework_labels((resume_payload or {}).get("skills", [])),
             "education": education,
             "certifications": (resume_payload or {}).get("certifications", ""),
+            "section_order": (resume_payload or {}).get("section_order"),
         },
     }
 

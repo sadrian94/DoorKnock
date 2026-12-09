@@ -98,14 +98,16 @@
 ]
 
 // -------------------------------------------------------------
-// SUMMARY
+// SECTION MACROS
 // -------------------------------------------------------------
+{% macro render_summary() %}
+{% if resume.summary %}
 #section-heading("Summary")
 {{ resume.summary | typst_markup }}
+{% endif %}
+{% endmacro %}
 
-// -------------------------------------------------------------
-// EXPERIENCE & ADDITIONAL EXPERIENCE
-// -------------------------------------------------------------
+{% macro render_experiences() %}
 {% for exp_section_title, exp_entries in [("Experience", resume.experiences), ("Additional Experience", resume.additional_experiences)] %}
 {% if exp_entries %}
 #section-heading({{ exp_section_title | typst_string }})
@@ -126,10 +128,9 @@
 {% endfor %}
 {% endif %}
 {% endfor %}
+{% endmacro %}
 
-// -------------------------------------------------------------
-// SKILLS
-// -------------------------------------------------------------
+{% macro render_skills() %}
 {% if resume.skills %}
 #section-heading("Skills")
 #v(0.5pt)
@@ -138,10 +139,9 @@
 #v(1pt)
 {% endfor %}
 {% endif %}
+{% endmacro %}
 
-// -------------------------------------------------------------
-// PROJECTS
-// -------------------------------------------------------------
+{% macro render_projects() %}
 {% if resume.projects %}
 #section-heading("Projects")
 {% for proj in resume.projects %}
@@ -158,10 +158,9 @@
 #v(2.5pt)
 {% endfor %}
 {% endif %}
+{% endmacro %}
 
-// -------------------------------------------------------------
-// EDUCATION
-// -------------------------------------------------------------
+{% macro render_education() %}
 {% if resume.education %}
 #section-heading("Education")
 {% for edu in resume.education %}
@@ -175,9 +174,25 @@
 #v(2.0pt)
 {% endfor %}
 {% endif %}
+{% endmacro %}
 
+{% macro render_certifications() %}
 {% if resume.certifications %}
 #section-heading("Certifications")
 #v(1.0pt)
 {{ resume.certifications | typst_markup }}
 {% endif %}
+{% endmacro %}
+
+// -------------------------------------------------------------
+// RENDER SECTIONS IN CONFIGURED ORDER
+// -------------------------------------------------------------
+{% for s in resume.section_order %}
+{% if s == "summary" %}{{ render_summary() }}
+{% elif s == "skills" %}{{ render_skills() }}
+{% elif s == "certifications" %}{{ render_certifications() }}
+{% elif s == "experiences" %}{{ render_experiences() }}
+{% elif s == "projects" %}{{ render_projects() }}
+{% elif s == "education" %}{{ render_education() }}
+{% endif %}
+{% endfor %}

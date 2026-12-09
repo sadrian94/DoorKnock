@@ -88,7 +88,31 @@ def test_resume_and_cover_letter_compilation(tmp_path: Path):
     assert resume_result["is_single_page"], f"Resume exceeded 1 page! Page count: {resume_result['page_count']}"
     assert resume_result["text_chars"] > 1000, f"Resume text extracted was too small: {resume_result['text_chars']}"
     assert Path(resume_result["pdf_path"]).is_file()
-    assert candidate["work_authorization"] in PdfReader(resume_result["pdf_path"]).pages[0].extract_text()
+    extracted_text = PdfReader(resume_result["pdf_path"]).pages[0].extract_text()
+    assert candidate["work_authorization"] in extracted_text
+    summary_pos = extracted_text.index("SUMMARY")
+    skills_pos = extracted_text.index("SKILLS")
+    certs_pos = extracted_text.index("CERTIFICATIONS")
+    exp_pos = extracted_text.index("EXPERIENCE")
+    proj_pos = extracted_text.index("PROJECTS")
+    edu_pos = extracted_text.index("EDUCATION")
+    assert summary_pos < skills_pos < certs_pos < exp_pos < proj_pos < edu_pos
+
+    resume_context["resume"]["section_order"] = ["skills"]
+    reordered = compile_document("resume.typ.j2", resume_context, tmp_path, "skills-first")
+    assert reordered["success"], reordered
+    text = "\n".join(page.extract_text() for page in PdfReader(reordered["pdf_path"]).pages)
+    headings = ["SKILLS", "SUMMARY", "CERTIFICATIONS", "EXPERIENCE", "PROJECTS", "EDUCATION"]
+    assert all(text.count(heading) == 1 for heading in headings)
+    positions = [text.index(heading) for heading in headings]
+    assert positions == sorted(positions)
+    assert "Apex Logistics" in text and "Global Tech University" in text
+
+    for invalid in (["skillz"], ["skills", "skills"], "skills"):
+        resume_context["resume"]["section_order"] = invalid
+        rejected = compile_document("resume.typ.j2", resume_context, tmp_path, "invalid")
+        assert not rejected["success"] and "section_order" in rejected["error"]
+        assert not (tmp_path / "invalid.pdf").exists()
 
     letter_context = {
         "candidate": candidate,

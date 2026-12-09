@@ -34,9 +34,24 @@ jinja_env = jinja2.Environment(
 jinja_env.filters["typst_markup"] = escape_typst_markup
 jinja_env.filters["typst_string"] = escape_typst_string
 
+RESUME_SECTIONS = ("summary", "skills", "certifications", "experiences", "projects", "education")
+
+
+def _resume_section_order(requested):
+    if requested is None:
+        return RESUME_SECTIONS
+    if not isinstance(requested, list) or any(key not in RESUME_SECTIONS for key in requested):
+        raise ValueError(f"section_order must be a list of keys from {', '.join(RESUME_SECTIONS)}")
+    if len(set(requested)) != len(requested):
+        raise ValueError("section_order contains duplicate sections")
+    return [*requested, *(key for key in RESUME_SECTIONS if key not in requested)]
+
 def render_typst_template(template_name: str, context: Dict[str, Any]) -> str:
     """Render a .typ.j2 template with the given context dictionary."""
     template = jinja_env.get_template(template_name)
+    if template_name == "resume.typ.j2":
+        resume = context["resume"]
+        context = {**context, "resume": {**resume, "section_order": _resume_section_order(resume.get("section_order"))}}
     return template.render(**context)
 
 LAYOUT_PROFILES = [
@@ -76,7 +91,11 @@ def compile_document(
             active_context["layout"] = profile
 
         # Step 1: Render Jinja2 to .typ
-        rendered_typ = render_typst_template(template_name, active_context)
+        try:
+            rendered_typ = render_typst_template(template_name, active_context)
+        except ValueError as exc:
+            return {"success": False, "error": str(exc), "typ_path": None, "pdf_path": None,
+                    "page_count": 0, "page_limit_required": page_limit_required}
         typ_path.write_text(rendered_typ, encoding="utf-8")
 
         # Step 2: Compile with Typst

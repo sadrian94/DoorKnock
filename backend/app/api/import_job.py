@@ -670,7 +670,23 @@ def import_job(req: ImportConfirmedJobRequest, background_tasks: BackgroundTasks
     app_id = str(uuid.uuid4())
     now_str = utc_now().isoformat()
 
+    posting_url = (req.job_url or "").strip() or None
     with get_db() as conn:
+        if posting_url:
+            # Reserve the writer before checking, so concurrent retries see the winner.
+            # Compare the whole posting URL: queries and fragments can identify jobs.
+            conn.execute("BEGIN IMMEDIATE")
+            existing = conn.execute("""
+                SELECT j.*, a.id AS application_id FROM jobs j
+                JOIN applications a ON a.job_id = j.id
+                WHERE trim(j.job_url) = ?
+                ORDER BY j.rowid LIMIT 1
+            """, (posting_url,)).fetchone()
+            if existing is not None:
+                job = dict(existing)
+                app_id = job.pop("application_id")
+                return {"ok": True, "job": job, "application_id": app_id}
+
         conn.execute("""
             INSERT INTO jobs (
                 id, source, source_job_id, title, company, company_url,
@@ -691,8 +707,8 @@ def import_job(req: ImportConfirmedJobRequest, background_tasks: BackgroundTasks
             req.salary_max,
             req.salary_currency or "USD",
             req.salary_interval or "year",
-            req.job_url,
-            req.job_url,
+            posting_url,
+            posting_url,
             req.job_description,
             req.job_brief,
             req.suitability_score,
