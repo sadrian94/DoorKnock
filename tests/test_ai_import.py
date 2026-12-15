@@ -1,13 +1,7 @@
-import sys
-from pathlib import Path
+from unittest.mock import AsyncMock, Mock
+
 import pytest
 import yaml
-from fastapi.testclient import TestClient
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(BASE_DIR / "backend"))
-
-from app.main import app
 
 
 @pytest.fixture
@@ -42,16 +36,22 @@ def synthetic_evidence_file(tmp_path, monkeypatch):
     monkeypatch.setattr("app.evidence.DOORKNOCK_MASTER_EVIDENCE_YAML_PATH", path)
     return path
 
-@pytest.fixture
-def client():
-    return TestClient(app)
-
-
-def test_analyze_endpoint_validation(client):
-    # Test with empty text/url
-    res = client.post("/api/jobs/analyze", json={})
-    # If GEMINI_API_KEY is not set, it returns 400 (configured check) or validation
+def test_analyze_provider_unavailable(client, monkeypatch):
+    monkeypatch.setattr("app.api.import_job.require_ai_client",
+                        Mock(side_effect=ValueError("Synthetic provider unavailable")))
+    res = client.post("/api/jobs/analyze", json={"text": "Synthetic posting for an operations analyst role."})
     assert res.status_code == 400
+    assert res.json()["detail"] == "Synthetic provider unavailable"
+
+
+def test_analyze_rejects_empty_input(client, monkeypatch):
+    monkeypatch.setattr("app.api.import_job.require_ai_client", object)
+    analyze = AsyncMock(return_value={})
+    monkeypatch.setattr("app.api.import_job.analyze_job_posting", analyze)
+    res = client.post("/api/jobs/analyze", json={})
+    assert res.status_code == 400
+    assert res.json()["detail"].startswith("Please provide job description text")
+    analyze.assert_not_called()
 
 def test_import_job_endpoint(client):
     payload = {
@@ -166,7 +166,6 @@ def test_simultaneous_imports_queue_one_recon(manual_import):
 
 @pytest.mark.anyio
 async def test_v2_tactical_brief_schema_mappings(synthetic_evidence_file):
-    from unittest.mock import AsyncMock
     from app.ai.analyzer import analyze_job_posting
 
     mock_client = AsyncMock()

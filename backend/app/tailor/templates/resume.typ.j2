@@ -80,12 +80,14 @@
 // -------------------------------------------------------------
 #align(center)[
   #text(weight: "bold", size: 19pt)[{{ candidate.name | typst_markup }}] \
+  {% if (resume.show_target_role or (layout and layout.show_target_role)) and resume.target_role and resume.target_role.strip() %}
   #v(2.5pt)
   #text(weight: "bold", size: 9.6pt)[{{ resume.target_role | typst_markup }}] \
   #v(2pt)
+  {% endif %}
   #text(size: 8.6pt)[
-    {% if candidate.location and candidate.location.strip() %}{{ candidate.location | typst_markup }} #text(weight: "bold")[|] {% endif %}
-    {{ candidate.phone | typst_markup }} #text(weight: "bold")[|]
+    {% if (candidate.include_location or (layout and layout.include_location)) and candidate.location and candidate.location.strip() %}{{ candidate.location | typst_markup }} #text(weight: "bold")[|] {% endif %}
+    {% if (candidate.include_phone or (layout and layout.include_phone)) and candidate.phone and candidate.phone.strip() %}{{ candidate.phone | typst_markup }} #text(weight: "bold")[|] {% endif %}
     #let email = {{ candidate.email | typst_string }}
     #link("mailto:" + email)[#email]{% if candidate.linkedin and candidate.linkedin.strip() %} #text(weight: "bold")[|]
     #let linkedin = {{ candidate.linkedin | typst_string }}
@@ -166,7 +168,7 @@
 {% for edu in resume.education %}
 #education-entry(
   {{ edu.institution | typst_string }},
-  {{ edu.year | typst_string }},
+  {{ (edu.year if edu.year is defined and edu.year else (edu.dates if edu.dates is defined and edu.dates else '')) | typst_string }},
   {{ edu.degree | typst_string }},
   {{ edu.location | typst_string }},
   focus: {% if edu.focus %}{{ edu.focus | typst_string }}{% else %}none{% endif %},

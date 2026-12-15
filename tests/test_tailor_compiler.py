@@ -90,6 +90,8 @@ def test_resume_and_cover_letter_compilation(tmp_path: Path):
     assert Path(resume_result["pdf_path"]).is_file()
     extracted_text = PdfReader(resume_result["pdf_path"]).pages[0].extract_text()
     assert candidate["work_authorization"] in extracted_text
+    assert candidate["phone"] not in extracted_text
+    assert "Sample City |" not in extracted_text
     summary_pos = extracted_text.index("SUMMARY")
     skills_pos = extracted_text.index("SKILLS")
     certs_pos = extracted_text.index("CERTIFICATIONS")
@@ -139,3 +141,40 @@ def test_resume_and_cover_letter_compilation(tmp_path: Path):
     assert letter_result["text_chars"] > 500, f"Cover letter text extracted was too small: {letter_result['text_chars']}"
     assert Path(letter_result["pdf_path"]).is_file()
     assert candidate["work_authorization"] not in PdfReader(letter_result["pdf_path"]).pages[0].extract_text()
+
+
+def test_resume_compilation_without_projects(tmp_path: Path):
+    candidate = {
+        "name": "Jane Doe",
+        "display_name": "Jane_Doe",
+        "location": "Sample City",
+        "phone": "(555) 019-2834",
+        "email": "jane.doe@example.com",
+        "work_authorization": "Authorized to work in the United States",
+    }
+    resume_context = {
+        "candidate": candidate,
+        "resume": {
+            "target_role": "OPERATIONS DATA ANALYST",
+            "summary": "Operations data analyst experienced in SQL reconciliation and stakeholder reporting.",
+            "experiences": [
+                {
+                    "company": "Apex Logistics",
+                    "location": "Sample City",
+                    "title": "Data Operations Analyst",
+                    "dates": "2024–2025",
+                    "bullets": ["Joined delivery and invoice records with SQL to flag billing discrepancies."],
+                },
+            ],
+            "projects": [],
+            "skills": [{"category": "Analytics", "items": "SQL, Excel, Python"}],
+            "education": [{"institution": "State University", "degree": "B.S., Sample Analytics", "year": "2024", "location": "Sample City"}],
+            "certifications": "Sample Analytics Credential",
+        },
+    }
+    resume_base = generate_document_filename("resume", "Apex Logistics", candidate_name=candidate["display_name"])
+    result = compile_document("resume.typ.j2", resume_context, tmp_path, resume_base)
+    assert result["success"], f"Compilation failed without projects: {result.get('error')}"
+    assert result["text_complete"]
+    extracted = PdfReader(result["pdf_path"]).pages[0].extract_text()
+    assert "PROJECTS" not in extracted.upper()

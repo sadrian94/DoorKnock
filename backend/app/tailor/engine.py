@@ -456,9 +456,11 @@ async def tailor_application_documents(
         if document_type == "resume":
             if not isinstance(strategy, dict) or not isinstance(resume_payload, dict):
                 raise ValueError("Agent-authored resume requires tailor_strategy and resume objects")
-            required_resume = ("summary", "experiences", "projects", "skills", "education", "certifications")
+            required_resume = ("summary", "experiences", "skills", "education", "certifications")
             if any(field not in resume_payload for field in required_resume):
                 raise ValueError("Agent-authored resume is missing required fields")
+            if "projects" in resume_payload and resume_payload["projects"] is not None and not isinstance(resume_payload["projects"], list):
+                raise ValueError("Agent-authored resume projects must be a list")
             if not isinstance(resume_payload["summary"], str) or not resume_payload["summary"].strip():
                 raise ValueError("Agent-authored resume summary must be nonempty")
         else:
@@ -502,7 +504,7 @@ async def tailor_application_documents(
             + page_guidance
             + " Default to reverse chronological order by end date in Experience, with ongoing roles first. Do not mix relevance-ranked and chronological entries in one unlabelled section. Emphasize the most relevant work through bullet selection and depth rather than moving an older job to the top. Use an alternative clearly labelled grouping only when the user has approved it."
             + " Count work experience entries in the master evidence, excluding projects. When there are one to three entries, retain every entry by default unless the candidate has explicitly authorized selective omission of less relevant experience. With more than three, consider selective omission based on relevance, recency and career continuity; three is not a maximum. When omission is authorized, assess transferable value and potential employment gaps and honor explicit role-specific inclusion choices. Do not omit useful work solely to fit one page or misrepresent the remaining timeline. Preserve exact employers, titles, dates and locations."
-            + ' Select the strongest relevant evidence and preserve exact employers, titles and dates. Each bullet should name a concrete action and its object, then the useful method, scale, check, or verified result. Use direct verbs for work the candidate performed; use a supporting verb only when the evidence shows a supporting role. Keep the original work domain visible. Do not add inferred outcomes such as prevented losses or improved decisions unless the evidence supports them. Give useful projects enough detail to show method, checks and result. Avoid invented metrics, vague corporate phrases, keyword stuffing and fixed bullet counts. Return {"experiences": [{"company": "", "location": "", "title": "", "dates": "", "bullets": [""]}], "projects": [{"name": "", "tech_stack": "", "bullets": [""]}]}. Use empty arrays when unsupported; never include blank example entries.'
+            + ' Select the strongest relevant evidence and preserve exact employers, titles and dates. Each bullet should name a concrete action and its object, then the useful method, scale, check, or verified result. Use direct verbs for work the candidate performed; use a supporting verb only when the evidence shows a supporting role. Keep the original work domain visible. Do not add inferred outcomes such as prevented losses or improved decisions unless the evidence supports them. Projects are optional: include projects only when they directly strengthen a target requirement; when paid experience, skills, and summary make a stronger case—or when academic/portfolio projects would dilute commercial or operational positioning—omit Projects (return "projects": []) so space goes to Experience, Skills, and Summary. When included, give useful projects enough detail to show method, checks and result. Avoid invented metrics, vague corporate phrases, keyword stuffing and fixed bullet counts. Return {"experiences": [{"company": "", "location": "", "title": "", "dates": "", "bullets": [""]}], "projects": [{"name": "", "tech_stack": "", "bullets": [""]}]}. Use empty arrays when omitted or unsupported; never include blank example entries.'
         )
 
         if document_type == "resume":
@@ -514,7 +516,7 @@ async def tailor_application_documents(
             context += build_rewrite_context(alignment, index)
             context += "\nUse supported JD terms naturally in the planned sections. Preserve each boundary; never place an unsupported requirement as a candidate skill."
             body = await _generate_part(client, context + "\nSelected positioning:\n" + json.dumps(strategy, ensure_ascii=False),
-        resume_sections_instruction, ("experiences", "projects"))
+        resume_sections_instruction, ("experiences",))
             credentials = await _generate_part(client, context + "\nSelected resume content:\n" + json.dumps(body, ensure_ascii=False),
         'Write only resume Skills, Education and Certifications. Include supported, role-relevant skill names without parenthetical provenance labels such as (coursework); retain the evidence boundary and do not imply paid use of a skill supported only by study. Preserve exact degree and certification facts. Avoid repeating a tool in several categories. Return {"skills": [{"category": "", "items": "<comma-separated supported skills>"}], "education": [{"institution": "", "degree": "", "year": "", "location": "", "focus": ""}], "certifications": ""}. Use empty values when unsupported.', ("skills", "education", "certifications"))
             resume_payload = {**body, **credentials}
@@ -550,9 +552,9 @@ async def tailor_application_documents(
             letter_payload = await _generate_part(client, context, cover_letter_prompt, ("paragraphs",))
 
     # Step 2: Prepare Contexts
-    target_role_header = (strategy or {}).get("target_role_header") or title.upper()
+    target_role_header = (strategy or {}).get("target_role_header", "") if strategy else ""
 
-    projects = (resume_payload or {}).get("projects", [])
+    projects = (resume_payload or {}).get("projects") or []
     projects_meta = candidate.get("projects_meta", [])
     for p in projects:
         p_name = p.get("name", "").lower()

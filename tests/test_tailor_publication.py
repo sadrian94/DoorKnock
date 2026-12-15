@@ -126,18 +126,23 @@ async def test_first_resume_allows_multiple_pages_then_follows_preference(
     assert Path(first["pdf"]).read_bytes() == first_pdf
 
 
-@pytest.mark.anyio
-async def test_retailor_publishes_distinct_versions(tmp_path, monkeypatch, synthetic_candidate):
+@pytest.fixture
+def stub_compiler(monkeypatch):
     def fake_compile(_template, _context, output_dir, base_filename, **_kwargs):
         output_dir.mkdir(parents=True, exist_ok=True)
         pdf = output_dir / f"{base_filename}.pdf"
         typ = output_dir / f"{base_filename}.typ"
         pdf.write_bytes(b"synthetic pdf")
         typ.write_text("synthetic typst", encoding="utf-8")
-        return {"success": True, "is_single_page": True, "page_count": 1,
+        return {"success": True, "is_single_page": True, "page_count": 1, "text_chars": 200,
                 "pdf_path": str(pdf), "typ_path": str(typ)}
 
     monkeypatch.setattr(engine, "compile_document", fake_compile)
+
+
+
+@pytest.mark.anyio
+async def test_retailor_publishes_distinct_versions(tmp_path, stub_compiler, synthetic_candidate):
     job = {"id": "synthetic-job", "company": "Apex Logistics", "title": "Analyst", "raw_text": "Analyze data"}
     client = FakeClient()
     first = await engine.tailor_application_documents(job, custom_output_dir=tmp_path, gemini_client=client)
@@ -164,22 +169,29 @@ async def test_retailor_publishes_distinct_versions(tmp_path, monkeypatch, synth
 
 
 @pytest.mark.anyio
-async def test_failed_retailor_keeps_previous_version(tmp_path, monkeypatch, synthetic_candidate):
-    def fake_compile(template, _context, output_dir, base_filename, **_kwargs):
-        if template.startswith("cover"):
-            return {"success": False, "is_single_page": False, "pdf_path": None, "typ_path": None}
-        output_dir.mkdir(parents=True, exist_ok=True)
-        pdf = output_dir / f"{base_filename}.pdf"
-        pdf.write_bytes(b"synthetic pdf")
-        return {"success": True, "is_single_page": True, "pdf_path": str(pdf), "typ_path": None}
-
-    monkeypatch.setattr(engine, "compile_document", fake_compile)
+@pytest.mark.parametrize('has_previous', [False, True], ids=['first-publication', 'retailor'])
+async def test_failed_publication_leaves_history_unchanged(tmp_path, monkeypatch, synthetic_candidate, stub_compiler, has_previous):
     job = {"id": "synthetic-job", "company": "Apex Logistics", "title": "Analyst", "raw_text": "Analyze data"}
-    result = await engine.tailor_application_documents(job, document_type="cover_letter",
-        custom_output_dir=tmp_path, gemini_client=FakeClient())
+    index = tmp_path / "workspace-metadata.json"
+    async def publish_letter():
+        return await engine.tailor_application_documents(job, document_type="cover_letter",
+            custom_output_dir=tmp_path, authored_documents={"cover_letter": {"paragraphs": ["Synthetic letter"]}})
+
+    preserved = {}
+    if has_previous:
+        first = await publish_letter()
+        assert first['success']
+        preserved = {path: path.read_bytes() for path in (Path(first['pdf']), index)}
+    monkeypatch.setattr(engine, "compile_document", lambda *args, **kwargs: {
+        "success": False, "is_single_page": False, "pdf_path": None, "typ_path": None})
+    result = await publish_letter()
     assert not result["success"]
-    assert not (tmp_path / "cover-letter" / "v001").exists()
-    assert not (tmp_path / "workspace-metadata.json").exists()
+    assert not (tmp_path / "cover-letter" / ("v002" if has_previous else "v001")).exists()
+    if has_previous:
+        for path, original in preserved.items():
+            assert path.read_bytes() == original
+    else:
+        assert not index.exists()
 
 
 @pytest.mark.anyio
@@ -192,14 +204,7 @@ async def test_missing_summary_stops_publication(tmp_path, synthetic_candidate):
 
 
 @pytest.mark.anyio
-async def test_agent_authored_package_bypasses_gemini(tmp_path, monkeypatch, synthetic_candidate):
-    def fake_compile(_template, _context, output_dir, base_filename, **_kwargs):
-        output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / f"{base_filename}.pdf").write_bytes(b"synthetic pdf")
-        (output_dir / f"{base_filename}.typ").write_text("synthetic typst", encoding="utf-8")
-        return {"success": True, "page_count": 1, "text_chars": 200}
-
-    monkeypatch.setattr(engine, "compile_document", fake_compile)
+async def test_agent_authored_package_bypasses_gemini(tmp_path, stub_compiler, synthetic_candidate):
     package = {
         "tailor_strategy": {"target_role_header": "ANALYST", "primary_angle": "Synthetic fit"},
         "resume": {"summary": "Synthetic summary", "experiences": [], "projects": [],
@@ -220,7 +225,29 @@ async def test_agent_authored_package_bypasses_gemini(tmp_path, monkeypatch, syn
 
 
 @pytest.mark.anyio
-async def test_new_versions_follow_legacy_versions_without_moving_them(tmp_path, monkeypatch, synthetic_candidate):
+async def test_agent_authored_resume_allows_omitted_projects(tmp_path, stub_compiler, synthetic_candidate):
+    package = {
+        "tailor_strategy": {"target_role_header": "ANALYST", "primary_angle": "Synthetic fit"},
+        "resume": {"summary": "Synthetic summary", "experiences": [],
+                   "skills": [], "education": [], "certifications": ""},
+    }
+    job = {"id": "synthetic-job", "company": "Apex Logistics", "title": "Analyst", "raw_text": "Analyze data"}
+    result = await engine.tailor_application_documents(
+        job, custom_output_dir=tmp_path, gemini_client=ForbiddenClient(), authored_documents=package)
+    assert result["success"]
+
+    bad_package = {
+        "tailor_strategy": {"target_role_header": "ANALYST", "primary_angle": "Synthetic fit"},
+        "resume": {"summary": "Synthetic summary", "experiences": [], "projects": "invalid",
+                   "skills": [], "education": [], "certifications": ""},
+    }
+    with pytest.raises(ValueError, match="projects must be a list"):
+        await engine.tailor_application_documents(
+            job, custom_output_dir=tmp_path, gemini_client=ForbiddenClient(), authored_documents=bad_package)
+
+
+@pytest.mark.anyio
+async def test_new_versions_follow_legacy_versions_without_moving_them(tmp_path, stub_compiler, synthetic_candidate):
     legacy_resume = tmp_path / "versions" / "v001" / "resume"
     legacy_letter = tmp_path / "versions" / "v001" / "cover-letter"
     legacy_resume.mkdir(parents=True)
@@ -233,13 +260,7 @@ async def test_new_versions_follow_legacy_versions_without_moving_them(tmp_path,
         "cover_letter": {"pdf": str(legacy_letter / "old_letter.pdf")},
     }), encoding="utf-8")
 
-    def fake_compile(_template, _context, output_dir, base_filename, **_kwargs):
-        output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / f"{base_filename}.pdf").write_bytes(b"new pdf")
-        (output_dir / f"{base_filename}.typ").write_text("synthetic typst", encoding="utf-8")
-        return {"success": True, "page_count": 1, "text_chars": 200}
 
-    monkeypatch.setattr(engine, "compile_document", fake_compile)
     job = {"id": "synthetic-job", "company": "Apex Logistics", "title": "Analyst", "raw_text": "Analyze data"}
     resume = await engine.tailor_application_documents(job, custom_output_dir=tmp_path,
         gemini_client=FakeClient())

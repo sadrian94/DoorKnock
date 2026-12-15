@@ -18,6 +18,18 @@ def isolate_recon_provider(monkeypatch):
 
     monkeypatch.setattr("app.api.jobs.recon_company_and_department", research)
 
+
+@pytest.fixture
+def client(isolate_test_db):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    # Keep lifespan startup/recovery out of request tests.
+    client = TestClient(app)
+    yield client
+    client.close()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def isolate_test_db(tmp_path_factory):
     """

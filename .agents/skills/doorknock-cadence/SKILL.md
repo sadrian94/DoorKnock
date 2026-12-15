@@ -61,6 +61,10 @@ portal check, not additional automatic outreach. Never guess an unknown date.
 5. Use AI judgment to explain the recommendation and uncertainty. Date arithmetic
    comes from the shared scheduler. No unsupported conversion-rate promises.
 
+### Conflicting interview times
+
+An email body, snippet or quoted reply can retain the original time after the organizer revises an invitation. Before calling a meeting missed, cancelled or rescheduled, inspect the authorized original invitation, including inline `text/calendar` or an attached `.ics`. Compare the same organizer's `VEVENT` by `UID` (and `RECURRENCE-ID` for an instance), revision `SEQUENCE`, event `DTSTART` / `DTEND` and timezone. Do not read `VTIMEZONE` transition dates as event dates. Check `METHOD:CANCEL` and `STATUS:CANCELLED`; a confirmed invitation is not proof of attendance or RSVP. Where the revision is unambiguous, report the old and new local times. If the latest invitation is inaccessible or revisions conflict, say what remains unknown rather than inferring a no-show. This is a read-only check, not authority to send mail, RSVP or update the pipeline.
+
 ## Drafting
 
 A brief status query is acceptable: identify the role/date, reaffirm interest,

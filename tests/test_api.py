@@ -1,23 +1,4 @@
-import sys
-from pathlib import Path
-import pytest
-from fastapi.testclient import TestClient
-
-# Add backend to sys.path
-BASE_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(BASE_DIR / "backend"))
-
-from app.main import app
-from app.database import get_db, init_db
-from app import crud
-
-@pytest.fixture(scope="module", autouse=True)
-def setup_db():
-    init_db()
-
-@pytest.fixture
-def client():
-    return TestClient(app)
+from app.database import get_db
 
 
 def _create_synthetic_job(client, title="Operations Analyst", company="Sample Analytics"):

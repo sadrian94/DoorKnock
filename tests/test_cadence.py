@@ -131,15 +131,20 @@ def test_pause_override_and_resume_are_independent_of_stage(client):
 
 
 @pytest.mark.parametrize('payload', [
-    {'event_type':'interview_scheduled'},
-    {'event_type':'follow_up','occurred_at':'2026-10-01T10:00:00'},
-    {'event_type':'message_received','expected_response_date':'invalid'},
-    {'event_type':'cadence_resumed'},
+    pytest.param({'event_type': 'interview_scheduled'}, id='missing-interview-details'),
+    pytest.param({'event_type': 'follow_up', 'occurred_at': '2026-10-01T10:00:00'}, id='naive-timestamp'),
+    pytest.param({'event_type': 'message_received', 'expected_response_date': 'invalid'}, id='invalid-date'),
+    pytest.param({'event_type': 'cadence_resumed'}, id='resume-without-date'),
+    pytest.param({'event_type': 'interview_scheduled', 'due_date': '2026-10-02'}, id='missing-round'),
+    pytest.param({'event_type': 'stage_updated', 'to_stage': 'closed'}, id='missing-outcome'),
+    pytest.param({'event_type': 'stage_updated', 'to_stage': 'assessment'}, id='missing-assessment-date'),
+    pytest.param({'event_type': 'stage_updated', 'to_stage': 'technical_interview'}, id='missing-interview-date'),
 ])
-def test_invalid_confirmation_never_writes_event(client, payload):
+def test_invalid_confirmation_preserves_stage_and_history(client, payload):
     response = client.post('/api/pipeline/applications/application/cadence', json=payload)
     assert response.status_code in (400, 422)
     with get_db() as conn:
+        assert conn.execute('SELECT current_stage FROM applications').fetchone()[0] == 'applied'
         assert conn.execute('SELECT count(*) FROM timeline_events').fetchone()[0] == 0
 
 
@@ -242,19 +247,6 @@ def test_historical_progress_does_not_regress_current_stage(client):
     assert client.get('/api/jobs/job').json()['application']['current_stage'] == 'final_round'
     assert schedule(client)['kind'] == 'interview'
 
-
-@pytest.mark.parametrize('payload', [
-    {'event_type': 'interview_scheduled', 'due_date': '2026-10-02'},
-    {'event_type': 'stage_updated', 'to_stage': 'closed'},
-    {'event_type': 'stage_updated', 'to_stage': 'assessment'},
-    {'event_type': 'stage_updated', 'to_stage': 'technical_interview'},
-])
-def test_incomplete_progress_update_never_changes_stage(client, payload):
-    response = client.post('/api/pipeline/applications/application/cadence', json=payload)
-    assert response.status_code in (400, 422)
-    with get_db() as conn:
-        assert conn.execute('SELECT current_stage FROM applications').fetchone()[0] == 'applied'
-        assert conn.execute('SELECT count(*) FROM timeline_events').fetchone()[0] == 0
 
 
 def test_generic_stage_update_uses_same_assessment_flow_and_confirmed_close(client):
