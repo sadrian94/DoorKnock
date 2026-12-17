@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app import crud, gmail_sync
+from app import crud
+from app.services import gmail_sync
 from app.database import get_db, init_db
 from app.main import app
 

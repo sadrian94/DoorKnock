@@ -9,7 +9,7 @@ import pytest
 from pypdf import PdfReader, PdfWriter
 
 from app.tailor import compiler, engine
-from app.documents import scan_document_versions
+from app.services.documents import scan_document_versions
 
 
 class FakeClient:
@@ -612,7 +612,7 @@ async def test_cli_preview_publish_round_trip(tmp_path, monkeypatch, synthetic_c
 @pytest.mark.anyio
 async def test_unpublished_application_reused_across_days(tmp_path, monkeypatch, synthetic_candidate):
     from datetime import date
-    from app import documents
+    from app.services import documents
     monkeypatch.setattr(engine, "APPLICATIONS_DIR", tmp_path)
     monkeypatch.setattr(documents, "APPLICATIONS_DIR", tmp_path)
     monkeypatch.setattr(documents, "WORKSPACE_DIR", tmp_path)

@@ -113,7 +113,7 @@ def _application_dir(job_data: Dict[str, Any], company: str, title: str, date_st
     return APPLICATIONS_DIR / f"application-{hashlib.sha256(key.encode('utf-8')).hexdigest()}"
 
 def _next_version_number(app_dir: Path, doc_type: str) -> int:
-    from ..documents import scan_document_versions
+    from ..services.documents import scan_document_versions
     highest = 0
     for entry in scan_document_versions(app_dir, doc_type)["versions"]:
         match = re.fullmatch(r"v(\d+)", entry["version"])

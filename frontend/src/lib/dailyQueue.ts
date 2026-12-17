@@ -1,4 +1,4 @@
-import type { NextAction } from './types';
+import type { NextAction } from '../types';
 import { calendarDay } from './time.ts';
 
 const priority: Record<NextAction['kind'], number> = {

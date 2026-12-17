@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useTimeSettings } from '../timeSettings';
-import { formatDateTime } from '../time';
+import { formatDateTime } from '../lib/time';
 import { AppearanceSettings } from './AppearanceSettings';
-import { writeScanProgress } from '../gmailScanProgress';
+import { writeScanProgress } from '../lib/gmailScanProgress';
 
 type Provider = 'gemini' | 'codex';
 type Settings = { provider: Provider; model: string; configured: boolean };
@@ -77,23 +77,45 @@ export const SettingsView: React.FC = () => {
   };
 
   useEffect(() => {
-    void refreshGmail().catch(error => setGmailMessage(error instanceof Error ? error.message : 'Could not check Gmail'));
+    let active = true;
+    fetch('/api/gmail/status')
+      .then(readJson)
+      .then(status => {
+        if (!active) return;
+        setGmailConfigured(Boolean(status.configured));
+        setGmailConnected(Boolean(status.connected));
+        setGmailReconnectRequired(Boolean(status.reconnect_required));
+      })
+      .catch(error => {
+        if (active) setGmailMessage(error instanceof Error ? error.message : 'Could not check Gmail');
+      });
+
     fetch('/api/settings/ai')
       .then(async response => {
         return readJson(response) as Promise<Settings>;
       })
       .then(settings => {
+        if (!active) return;
         setProvider(settings.provider);
         setModel(settings.model);
         setConfigured(settings.configured);
       })
-      .catch(error => setMessage(String(error)));
+      .catch(error => {
+        if (active) setMessage(String(error));
+      });
 
     fetch('/api/settings/resume')
       .then(readJson)
-      .then(settings => setRequireSinglePageResume(Boolean(settings.require_single_page)))
-      .catch(error => setResumeSettingsMessage(error instanceof Error ? error.message : 'Could not load resume settings'))
-      .finally(() => setResumeSettingsLoading(false));
+      .then(settings => {
+        if (active) setRequireSinglePageResume(Boolean(settings.require_single_page));
+      })
+      .catch(error => {
+        if (active) setResumeSettingsMessage(error instanceof Error ? error.message : 'Could not load resume settings');
+      })
+      .finally(() => {
+        if (active) setResumeSettingsLoading(false);
+      });
+    return () => { active = false; };
   }, []);
 
   const connectGmail = async () => {
@@ -111,10 +133,22 @@ export const SettingsView: React.FC = () => {
 
   useEffect(() => {
     if (provider !== 'codex') return;
-    void checkCodex();
-    if (!authUrl) return;
-    const timer = window.setInterval(() => void checkCodex(), 2500);
-    return () => window.clearInterval(timer);
+    let active = true;
+    const poll = async () => {
+      try {
+        const response = await fetch('/api/settings/codex/status');
+        const status = await readJson(response);
+        if (active) setCodexConnected(Boolean(status.connected));
+      } catch (error) {
+        if (!active) return;
+        setCodexConnected(false);
+        setMessage(error instanceof Error ? error.message : 'Could not check Codex status');
+      }
+    };
+    void poll();
+    if (!authUrl) return () => { active = false; };
+    const timer = window.setInterval(() => void poll(), 2500);
+    return () => { active = false; window.clearInterval(timer); };
   }, [provider, authUrl]);
 
   const connectCodex = async () => {

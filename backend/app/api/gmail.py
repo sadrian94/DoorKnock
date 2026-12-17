@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from .. import gmail_sync
+from ..services import gmail_sync
 
 router = APIRouter(prefix="/api/gmail", tags=["gmail"])
 PREVIEW_HEADERS = {'Cache-Control': 'no-store, private', 'Pragma': 'no-cache'}

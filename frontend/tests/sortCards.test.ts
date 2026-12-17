@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sortCards } from '../src/sortCards.ts';
+import { sortCards } from '../src/lib/sortCards.ts';
 
 const cards = [
   { id: 'b', company: 'Beta', suitability_score: null, created_at: '2026-01-03', updated_at: '2026-01-01' },

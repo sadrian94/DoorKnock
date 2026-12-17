@@ -8,7 +8,7 @@ import { SettingsView } from './components/SettingsView';
 import { DashboardView } from './components/DashboardView';
 import type { Job, KanbanBoardResponse, DashboardSummary } from './types';
 import { useTimeSettings } from './timeSettings';
-import { useCollection } from './useCollection';
+import { useCollection } from './hooks/useCollection';
 
 function savedJobsFrom(body: unknown): Job[] {
   const jobs = (body as { jobs?: unknown } | null)?.jobs;
@@ -85,7 +85,26 @@ export const App: React.FC = () => {
 
 
   useEffect(() => {
-    if (currentTab === 'dashboard') fetchDashboard();
+    if (currentTab !== 'dashboard') return;
+    let cancelled = false;
+    async function loadDashboard() {
+      try {
+        const res = await fetch('/api/pipeline/dashboard');
+        if (!res.ok) throw new Error(`Dashboard request failed: ${res.status}`);
+        const data = await res.json();
+        if (!cancelled) {
+          setDashboardData(data);
+          setDashboardError(false);
+        }
+      } catch (e) {
+        console.error('Failed to fetch dashboard:', e);
+        if (!cancelled) setDashboardError(true);
+      } finally {
+        if (!cancelled) setIsLoadingDashboard(false);
+      }
+    }
+    void loadDashboard();
+    return () => { cancelled = true; };
   }, [currentTab, timeSettings.timezone]);
 
   const handleSelectJob = async (jobId: string) => {

@@ -79,7 +79,7 @@ def test_delete_job(client):
 
 def test_documents_api(client, tmp_path, monkeypatch):
     from app.api import documents
-    from app import documents as document_service
+    from app.services import documents as document_service
 
     job = _create_synthetic_job(client, company="Sample Constructors")
     job_id = job["job"]["id"]

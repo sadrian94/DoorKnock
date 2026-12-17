@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-const source = readFileSync(new URL('./progressDefaults.ts', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../src/lib/progressDefaults.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.ESNext}}).outputText;
 const { defaultProgressEvent } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 
@@ -32,7 +32,7 @@ test('paused and terminal records do not suggest new contact or infer an outcome
   assert.equal(defaultProgressEvent('unknown', 'record_review'), '');
 });
 
-const timeSource = readFileSync(new URL('./time.ts', import.meta.url), 'utf8');
+const timeSource = readFileSync(new URL('../src/lib/time.ts', import.meta.url), 'utf8');
 const timeCompiled = ts.transpileModule(timeSource, {compilerOptions: {module: ts.ModuleKind.ESNext}}).outputText;
 const { defaultReminderDate } = await import(`data:text/javascript;base64,${Buffer.from(timeCompiled).toString('base64')}`);
 

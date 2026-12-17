@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException
-from .. import crud, cadence
+from .. import crud
+from ..services import cadence
 from ..models import StageTransitionRequest, CadenceEventRequest
 
 router = APIRouter(prefix="/api/pipeline", tags=["pipeline"])

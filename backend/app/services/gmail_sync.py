@@ -7,17 +7,17 @@ import secrets
 import time
 import uuid
 from datetime import date, datetime, timezone
-from .clock import utc_now, local_date_of
+from ..clock import utc_now, local_date_of
 from email.utils import parseaddr
 from urllib.parse import quote, urlencode
 
 import httpx
 from bs4 import BeautifulSoup
 
-from .config import DATA_DIR
-from .crud import KANBAN_STAGES
+from ..config import DATA_DIR
+from ..crud import KANBAN_STAGES
 from .cadence import business_days, event_day, _application_state, _restore_state, visible_event
-from .database import get_db
+from ..database import get_db
 
 TOKEN_PATH = DATA_DIR / "gmail-token.json"
 SCOPE = "https://www.googleapis.com/auth/gmail.readonly"

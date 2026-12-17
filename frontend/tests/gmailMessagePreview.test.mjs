@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-const path = new URL('./gmailMessagePreview.ts', import.meta.url);
+const path = new URL('../src/lib/gmailMessagePreview.ts', import.meta.url);
 const compiled = ts.transpileModule(existsSync(path) ? readFileSync(path, 'utf8') : '', { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
 const { loadMessagePreview } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 

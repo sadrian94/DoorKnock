@@ -8,8 +8,8 @@ from datetime import date, datetime, timedelta, timezone
 import json
 import uuid
 
-from .clock import local_today, local_date_of, utc_now
-from .database import get_db
+from ..clock import local_today, local_date_of, utc_now
+from ..database import get_db
 
 EVENT_LABELS = {
     'application_submitted': 'Application submitted',
@@ -445,7 +445,7 @@ def record_event(application_id, event_type, occurred_at=None, **fields):
         synced_target = target if not historical else None
         if synced_target:
             meta['_stage_before'] = _application_state(conn, application_id)
-            from .crud import _transition_application_stage
+            from ..crud import _transition_application_stage
             _transition_application_stage(conn, application_id, synced_target, fields.get('outcome'), occurred_at=occurred, log_event=False)
             meta['_stage_after'] = _application_state(conn, application_id)
         encoded_meta = json.dumps(meta, sort_keys=True)

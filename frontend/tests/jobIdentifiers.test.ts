@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getJobIdentifierItems } from '../src/jobIdentifiers.ts';
+import { getJobIdentifierItems } from '../src/lib/jobIdentifiers.ts';
 
 test('includes the internal Job ID and source ID when both are available', () => {
   assert.deepEqual(

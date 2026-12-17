@@ -2,11 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { GmailMessagePreview } from './GmailMessagePreview';
 import { Mail, ArrowUpRight, Check, ChevronLeft, ChevronRight, Search, Undo2 } from 'lucide-react';
 import { useTimeSettings } from '../timeSettings';
-import { calendarDay, formatDate, formatDateTime } from '../time';
-import { advanceScanProgress, readScanProgress, scanProgressFresh, writeScanProgress } from '../gmailScanProgress';
-import type { ScanBatch, ScanProgress } from '../gmailScanProgress';
-import { applicationChoices, mergeReviews, nextReviewId, readReviewWorkspace, writeReviewWorkspace } from '../gmailReviewWorkspace';
-import type { GmailApplication, GmailReview, ReviewChoice, ReviewView, ReviewWorkspace } from '../gmailReviewWorkspace';
+import { calendarDay, formatDate, formatDateTime } from '../lib/time';
+import { advanceScanProgress, readScanProgress, scanProgressFresh, writeScanProgress } from '../lib/gmailScanProgress';
+import type { ScanBatch, ScanProgress } from '../lib/gmailScanProgress';
+import { applicationChoices, mergeReviews, nextReviewId, readReviewWorkspace, writeReviewWorkspace } from '../lib/gmailReviewWorkspace';
+import type { GmailApplication, GmailReview, ReviewChoice, ReviewView, ReviewWorkspace } from '../lib/gmailReviewWorkspace';
 import { DashboardWorkspace, workspaceButton } from './DashboardWorkspace';
 
 const eventLabels: Record<string, string> = {
@@ -155,9 +155,54 @@ export const GmailUpdates: React.FC<Props> = ({ onApplicationsChanged, onOpenSet
     return loadReviews(target, false, target === view ? selectedId : null);
   }
   useEffect(() => {
-    void refresh(initial.view).catch(error => setMessage(error instanceof Error ? error.message : 'Could not load email updates')).finally(() => setLoading(false));
-    return () => { requestVersion.current++; };
-  }, []);
+    let active = true;
+    const initialView = initial.view;
+    const initialDesired = Math.max(50, initial.loaded || 50);
+    const ensureId = initial.selectedId;
+    async function init() {
+      try {
+        const status = await readJson(await fetch('/api/gmail/status'));
+        if (!active) return;
+        setConnected(Boolean(status.connected)); setConfigured(Boolean(status.configured)); setReconnect(Boolean(status.reconnect_required));
+        if (!status.connected) {
+          setScanProgress(null);
+          try { writeScanProgress(window.sessionStorage, null); } catch { /* Optional storage. */ }
+        }
+        let offset = 0;
+        let loaded: GmailReview[] = [];
+        let page: ReviewPage;
+        do {
+          page = await readJson(await fetch(`/api/gmail/reviews?status=${initialView}&offset=${offset}`));
+          if (!active) return;
+          loaded = mergeReviews(loaded, page.reviews, initialView);
+          if (page.next_offset <= offset) break;
+          offset = page.next_offset;
+        } while (page.has_more && (offset < initialDesired || Boolean(ensureId && !loaded.some(item => item.message_id === ensureId))));
+        if (!active) return;
+        setPages(current => ({ ...current, [initialView]: loaded }));
+        setCounts({ pending: page.pending_count, processed: page.processed_count });
+        setPagination(current => ({ ...current, [initialView]: { hasMore: page.has_more, offset: page.next_offset } }));
+        setApplications(page.applications);
+        setSelectedId(current => loaded.some(item => item.message_id === current) ? current : loaded[0]?.message_id || null);
+        setChoices(current => {
+          const next = { ...current };
+          loaded.forEach(item => {
+            if (!next[item.message_id]) next[item.message_id] = {
+              applicationId: item.candidate_application_ids.length === 1 ? item.candidate_application_ids[0] : '',
+              stage: item.proposed_stage || '', dueDate: '', outcome: item.event_code === 'rejected' ? 'rejected' : '', editing: false,
+            };
+          });
+          return next;
+        });
+      } catch (error) {
+        if (active) setMessage(error instanceof Error ? error.message : 'Could not load email updates');
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void init();
+    return () => { active = false; };
+  }, [initial.loaded, initial.selectedId, initial.view]);
 
   function choose(item: GmailReview) {
     setSelectedId(item.message_id); setChangingApplication(false); setQuery(''); setShowDetail(true);

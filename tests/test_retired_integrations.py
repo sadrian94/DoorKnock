@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from app import documents
+from app.services import documents
 from app.main import app
 
 

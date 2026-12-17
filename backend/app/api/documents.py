@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 from typing import Optional
-from ..documents import get_job_documents_info, resolve_document_file_path, generate_download_filename
+from ..services.documents import get_job_documents_info, resolve_document_file_path, generate_download_filename
 from .. import crud
 from ..tailor.engine import tailor_application_documents
 import logging

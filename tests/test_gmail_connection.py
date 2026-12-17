@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import gmail_sync
+from app.services import gmail_sync
 from app.database import get_db
 from app.main import app
 

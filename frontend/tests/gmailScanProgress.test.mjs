@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 
-const path = new URL('./gmailScanProgress.ts', import.meta.url);
+const path = new URL('../src/lib/gmailScanProgress.ts', import.meta.url);
 const source = existsSync(path) ? readFileSync(path, 'utf8') : '';
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
 const { advanceScanProgress, readScanProgress, writeScanProgress } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calendarDay, daysAgo, formatDate, formatDateTime } from '../src/time.ts';
+import { calendarDay, daysAgo, formatDate, formatDateTime } from '../src/lib/time.ts';
 
 test('timestamps use the selected timezone while calendar dates retain their day', () => {
   assert.equal(calendarDay('2026-09-30T02:00:00Z', 'America/Chicago'), '2026-09-29');

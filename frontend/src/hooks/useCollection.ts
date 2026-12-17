@@ -19,8 +19,21 @@ export function useCollection<T>(url: string, parse: (body: unknown) => T) {
     }
   }, [url, parse]);
   useEffect(() => {
-    void refresh();
-    return () => active.current?.abort();
-  }, [refresh]);
+    active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    async function load() {
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = parse(await response.json());
+        if (!controller.signal.aborted) setState({ data, status: 'ready' });
+      } catch {
+        if (!controller.signal.aborted) setState(previous => ({ ...previous, status: 'error' }));
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [url, parse]);
   return { ...state, refresh };
 }

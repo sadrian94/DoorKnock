@@ -1,4 +1,4 @@
-import type { NextAction } from './types';
+import type { NextAction } from '../types';
 
 const ACTION_EVENTS: Partial<Record<NextAction['kind'], string>> = {
   followup: 'follow_up', status_check: 'status_checked', thank_you: 'thank_you_sent',

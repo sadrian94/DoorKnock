@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.testclient import TestClient
 
 import_job = importlib.import_module("app.api.import_job")
+ingestion = importlib.import_module("app.services.ingestion")
 from app.main import app
 from scripts.generate_comparison import generate_compact_english_html
 
@@ -73,18 +74,18 @@ def test_url_fetch_rejects_private_literal_before_opening_http_client(monkeypatc
     def forbidden_client(*args, **kwargs):
         pytest.fail("A private destination must be rejected before a request is opened")
 
-    monkeypatch.setattr(import_job.httpx, "AsyncClient", forbidden_client)
+    monkeypatch.setattr(ingestion.httpx, "AsyncClient", forbidden_client)
     with pytest.raises(HTTPException, match="public"):
-        asyncio.run(import_job.fetch_url_page("http://127.0.0.1/admin"))
+        asyncio.run(ingestion.fetch_url_page("http://127.0.0.1/admin"))
 
 
 def test_url_fetch_rejects_mixed_public_and_private_dns_answers(monkeypatch):
     async def mixed_addresses(host, port):
         return ["93.184.216.34", "10.0.0.8"]
 
-    monkeypatch.setattr(import_job, "_resolve_dns_addresses", mixed_addresses)
+    monkeypatch.setattr(ingestion, "_resolve_dns_addresses", mixed_addresses)
     with pytest.raises(HTTPException, match="public"):
-        asyncio.run(import_job._resolve_public_addresses("jobs.example", 443))
+        asyncio.run(ingestion._resolve_public_addresses("jobs.example", 443))
 
 
 def test_public_url_redirect_to_private_address_is_rejected(monkeypatch):
@@ -105,11 +106,11 @@ def test_public_url_redirect_to_private_address_is_rejected(monkeypatch):
         kwargs["trust_env"] = False
         return real_client(*args, **kwargs)
 
-    monkeypatch.setattr(import_job, "_resolve_public_addresses", resolve_public_only, raising=False)
-    monkeypatch.setattr(import_job.httpx, "AsyncClient", mock_client)
+    monkeypatch.setattr(ingestion, "_resolve_public_addresses", resolve_public_only, raising=False)
+    monkeypatch.setattr(ingestion.httpx, "AsyncClient", mock_client)
 
     with pytest.raises(HTTPException, match="public"):
-        asyncio.run(import_job.fetch_url_page("https://jobs.example/careers/role"))
+        asyncio.run(ingestion.fetch_url_page("https://jobs.example/careers/role"))
     assert requests == ["https://jobs.example/careers/role"]
 
 
@@ -118,7 +119,7 @@ def test_fetch_and_analyze_routes_share_private_url_validation(monkeypatch):
         pytest.fail("A private destination must be rejected before a request is opened")
 
     monkeypatch.setattr(import_job, "require_ai_client", lambda: object())
-    monkeypatch.setattr(import_job.httpx, "AsyncClient", forbidden_client)
+    monkeypatch.setattr(ingestion.httpx, "AsyncClient", forbidden_client)
     with TestClient(app) as client:
         fetched = client.post("/api/jobs/fetch-url", json={"url": "http://127.0.0.1/admin"})
         analyzed = client.post("/api/jobs/analyze", json={"url": "http://127.0.0.1/admin", "text": ""})
@@ -129,7 +130,7 @@ def test_fetch_and_analyze_routes_share_private_url_validation(monkeypatch):
 
 
 def test_pinned_network_backend_connects_to_the_validated_ip():
-    backend = import_job._PinnedNetworkBackend(
+    backend = ingestion._PinnedNetworkBackend(
         expected_host="jobs.example",
         expected_port=443,
         addresses=["93.184.216.34"],
@@ -153,7 +154,7 @@ def test_pinned_network_backend_connects_to_the_validated_ip():
 
 
 def test_pinned_http_transport_preserves_hostname_request_and_response():
-    transport = import_job._PinnedHTTPTransport("jobs.example", 443, ["93.184.216.34"])
+    transport = ingestion._PinnedHTTPTransport("jobs.example", 443, ["93.184.216.34"])
     observed = {}
 
     class ResponseStream:
@@ -202,9 +203,9 @@ def test_small_public_html_page_still_extracts_job_text(monkeypatch):
         kwargs["trust_env"] = False
         return real_client(*args, **kwargs)
 
-    monkeypatch.setattr(import_job, "_resolve_public_addresses", resolve_public_only)
-    monkeypatch.setattr(import_job.httpx, "AsyncClient", mock_client)
-    result = asyncio.run(import_job.fetch_url_page("https://jobs.example/careers/role"))
+    monkeypatch.setattr(ingestion, "_resolve_public_addresses", resolve_public_only)
+    monkeypatch.setattr(ingestion.httpx, "AsyncClient", mock_client)
+    result = asyncio.run(ingestion.fetch_url_page("https://jobs.example/careers/role"))
     assert result.extraction_method == "main page content"
     assert "Operations Analyst" in result.text
 
@@ -230,9 +231,9 @@ def test_small_ashby_api_response_still_extracts_posting(monkeypatch):
         kwargs["trust_env"] = False
         return real_client(*args, **kwargs)
 
-    monkeypatch.setattr(import_job, "_resolve_public_addresses", resolve_public_only)
-    monkeypatch.setattr(import_job.httpx, "AsyncClient", mock_client)
-    result = asyncio.run(import_job.fetch_url_page("https://jobs.ashbyhq.com/sample-board/sample-role"))
+    monkeypatch.setattr(ingestion, "_resolve_public_addresses", resolve_public_only)
+    monkeypatch.setattr(ingestion.httpx, "AsyncClient", mock_client)
+    result = asyncio.run(ingestion.fetch_url_page("https://jobs.ashbyhq.com/sample-board/sample-role"))
     assert result.extraction_method == "Ashby job posting"
     assert result.text == description
 
@@ -256,12 +257,12 @@ def test_url_fetch_rejects_oversized_decompressed_response(monkeypatch):
         kwargs["trust_env"] = False
         return real_client(*args, **kwargs)
 
-    monkeypatch.setattr(import_job, "MAX_FETCH_BYTES", 128, raising=False)
-    monkeypatch.setattr(import_job, "_resolve_public_addresses", resolve_public_only, raising=False)
-    monkeypatch.setattr(import_job.httpx, "AsyncClient", mock_client)
+    monkeypatch.setattr(ingestion, "MAX_FETCH_BYTES", 128, raising=False)
+    monkeypatch.setattr(ingestion, "_resolve_public_addresses", resolve_public_only, raising=False)
+    monkeypatch.setattr(ingestion.httpx, "AsyncClient", mock_client)
 
     with pytest.raises(HTTPException, match="size limit"):
-        asyncio.run(import_job.fetch_url_page("https://jobs.example/careers/role"))
+        asyncio.run(ingestion.fetch_url_page("https://jobs.example/careers/role"))
 
 
 def test_oversized_ashby_api_response_is_rejected(monkeypatch):
@@ -279,12 +280,12 @@ def test_oversized_ashby_api_response_is_rejected(monkeypatch):
         kwargs["trust_env"] = False
         return real_client(*args, **kwargs)
 
-    monkeypatch.setattr(import_job, "MAX_FETCH_BYTES", 128, raising=False)
-    monkeypatch.setattr(import_job, "_resolve_public_addresses", resolve_public_only, raising=False)
-    monkeypatch.setattr(import_job.httpx, "AsyncClient", mock_client)
+    monkeypatch.setattr(ingestion, "MAX_FETCH_BYTES", 128, raising=False)
+    monkeypatch.setattr(ingestion, "_resolve_public_addresses", resolve_public_only, raising=False)
+    monkeypatch.setattr(ingestion.httpx, "AsyncClient", mock_client)
 
     with pytest.raises(HTTPException, match="size limit"):
-        asyncio.run(import_job.fetch_url_page("https://jobs.ashbyhq.com/sample-board/sample-role"))
+        asyncio.run(ingestion.fetch_url_page("https://jobs.ashbyhq.com/sample-board/sample-role"))
 
 
 def test_comparison_report_escapes_job_and_analysis_html(tmp_path):

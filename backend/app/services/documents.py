@@ -3,8 +3,8 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Any
-from .config import APPLICATIONS_DIR, WORKSPACE_DIR
-from . import crud
+from ..config import APPLICATIONS_DIR, WORKSPACE_DIR
+from .. import crud
 
 def _normalize_version_key(v: str) -> int:
     """Extract numeric value for sorting version strings like 'v001', 'v010'."""

@@ -4,8 +4,8 @@ from datetime import date, timedelta
 from .clock import utc_now, local_today, local_date_of
 from typing import List, Dict, Any, Optional
 from .database import get_db
-from . import cadence
-from .analytics import application_analytics
+from .services import cadence
+from .services.analytics import application_analytics
 
 KANBAN_STAGES = [
     "saved",

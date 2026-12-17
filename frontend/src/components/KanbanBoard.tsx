@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Search, MapPin, Building2, Clock, ExternalLink, ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
 import type { KanbanCard } from '../types';
-import { sortCards, type CardSort } from '../sortCards';
+import { sortCards, type CardSort } from '../lib/sortCards';
 import { useTimeSettings } from '../timeSettings';
-import { daysAgo, hasUnknownTimeZone } from '../time';
+import { daysAgo, hasUnknownTimeZone } from '../lib/time';
 
 interface KanbanBoardProps {
   stages: Record<string, KanbanCard[]>;

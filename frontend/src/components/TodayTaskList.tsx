@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarClock, ChevronRight, ClipboardList, Clock3, Mail } from 'lucide-react';
 import type { NextAction } from '../types';
 
@@ -12,7 +12,7 @@ export function TodayTaskList({ items, dateLabel, onOpen }: {
   const list = useRef<HTMLUListElement>(null);
   const [range, setRange] = useState('');
   const overflow = items.length > visibleLimit;
-  function updateRange() {
+  const updateRange = useCallback(() => {
     const el = viewport.current;
     if (!overflow || !el || !list.current) return;
     const bounds = el.getBoundingClientRect();
@@ -22,7 +22,7 @@ export function TodayTaskList({ items, dateLabel, onOpen }: {
       return rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1 ? index + 1 : 0;
     }).filter(Boolean);
     setRange(visible.length > 1 ? `${visible[0]}–${visible.at(-1)} of ${items.length}` : visible.length ? `${visible[0]} of ${items.length}` : `${items.length} due`);
-  }
+  }, [overflow, items.length]);
   useLayoutEffect(() => {
     const el = viewport.current;
     const ul = list.current;
@@ -40,7 +40,7 @@ export function TodayTaskList({ items, dateLabel, onOpen }: {
     observer.observe(ul);
     Array.from(ul.children).slice(0, visibleLimit).forEach(row => observer.observe(row));
     return () => observer.disconnect();
-  }, [overflow, items]);
+  }, [overflow, items, updateRange]);
   return <div className="dashboard-surface min-w-0 overflow-hidden rounded-2xl border border-ui-line-soft bg-ui-panel/70">
     <div id="dashboard-task-scroll" ref={viewport} role="region" aria-label="Today’s due tasks" tabIndex={overflow ? 0 : undefined}
       aria-describedby={overflow ? 'dashboard-task-scroll-note' : undefined} onScroll={updateRange}

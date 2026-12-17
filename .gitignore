@@ -17,8 +17,7 @@ __pycache__/
 *$py.class
 .venv/
 .pytest_cache/
-.pytest-tmp/
-/.pytest-tmp-run/
+.pytest-tmp*/
 /.uv-cache*/
 *.egg-info/
 dist/

@@ -1,4 +1,4 @@
-import type { Job } from './types';
+import type { Job } from '../types';
 
 export interface JobIdentifierItem {
   label: 'Job ID' | 'Source ID';

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, ChevronLeft } from 'lucide-react';
 import type { Job, JobDocumentsInfo, NextAction } from '../types';
-import { formatDate } from '../time';
+import { formatDate } from '../lib/time';
 import { useTimeSettings } from '../timeSettings';
-import { nextSelection, partitionActions } from '../dailyQueue';
+import { nextSelection, partitionActions } from '../lib/dailyQueue';
 import { NextActionPanel } from './NextActionPanel';
 import type { RecordedProgress } from './NextActionPanel';
 import { DashboardWorkspace, workspaceButton } from './DashboardWorkspace';
@@ -131,30 +131,47 @@ function TaskContext({ action, refreshToken, copies, setCopy, prepared, setPrepa
   prepared: Record<string, boolean>; setPrepared: (id: string, value: boolean) => void;
 }) {
   const { settings } = useTimeSettings();
-  const [job, setJob] = useState<Job>();
-  const [docs, setDocs] = useState<JobDocumentsInfo>();
-  const [error, setError] = useState('');
-  const [docsError, setDocsError] = useState(false);
-  const [emails, setEmails] = useState<Array<{message_id: string; application_id: string; received_at: string; event_code: string}>>([]);
-  const [emailError, setEmailError] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const [copyNotice, setCopyNotice] = useState('');
+  const requestKey = `${action.job_id}:${action.application_id}:${String(refreshToken)}:${retry}`;
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    job?: Job;
+    docs?: JobDocumentsInfo;
+    error: string;
+    docsError: boolean;
+    emails: Array<{message_id: string; application_id: string; received_at: string; event_code: string}>;
+    emailError: boolean;
+  } | null>(null);
+
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError(''); setJob(undefined); setDocs(undefined); setDocsError(false); setEmails([]); setEmailError(false);
     async function load() {
       const request = async (path: string) => { const response = await fetch(path, { signal: controller.signal }); if (!response.ok) throw new Error('Could not load task context.'); return response.json(); };
       const [detail, documents, mail] = await Promise.allSettled([request(`/api/jobs/${encodeURIComponent(action.job_id)}`), request(`/api/jobs/${encodeURIComponent(action.job_id)}/documents`), request(`/api/gmail/messages?application_id=${encodeURIComponent(action.application_id)}`)]);
       if (controller.signal.aborted) return;
-      if (detail.status === 'fulfilled') setJob(detail.value); else setError('Could not load this application’s context.');
-      if (documents.status === 'fulfilled') setDocs(documents.value); else setDocsError(true);
-      if (mail.status === 'fulfilled') setEmails((mail.value.messages || []).filter((message: {application_id: string}) => message.application_id === action.application_id)); else setEmailError(true);
-      setLoading(false);
+      setLoaded({
+        key: requestKey,
+        job: detail.status === 'fulfilled' ? detail.value : undefined,
+        error: detail.status === 'fulfilled' ? '' : 'Could not load this application’s context.',
+        docs: documents.status === 'fulfilled' ? documents.value : undefined,
+        docsError: documents.status !== 'fulfilled',
+        emails: mail.status === 'fulfilled' ? (mail.value.messages || []).filter((message: {application_id: string}) => message.application_id === action.application_id) : [],
+        emailError: mail.status !== 'fulfilled',
+      });
     }
     void load();
     return () => controller.abort();
-  }, [action.job_id, action.application_id, refreshToken, retry]);
+  }, [action.job_id, action.application_id, requestKey]);
+
+  const current = loaded?.key === requestKey ? loaded : null;
+  const loading = current === null;
+  const job = current?.job;
+  const docs = current?.docs;
+  const error = current?.error ?? '';
+  const docsError = current?.docsError ?? false;
+  const emails = current?.emails ?? [];
+  const emailError = current?.emailError ?? false;
 
   if (loading) return <p role="status" className="mt-6 text-sm text-ui-muted">Loading application context…</p>;
   if (error) return <div role="alert" className="mt-6 text-sm text-ui-body">{error} <button className={button} onClick={() => setRetry(value => value + 1)}>Retry context</button></div>;

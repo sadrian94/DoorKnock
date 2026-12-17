@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { partitionActions, nextSelection } from '../src/dailyQueue.ts';
+import { partitionActions, nextSelection } from '../src/lib/dailyQueue.ts';
 import type { NextAction } from '../src/types.ts';
 
 const action = (id: string, date: string | null, kind: NextAction['kind'] = 'followup', state: NextAction['state'] = 'waiting'): NextAction => ({

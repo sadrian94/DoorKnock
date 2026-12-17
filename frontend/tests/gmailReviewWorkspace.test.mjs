@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-const path=new URL('./gmailReviewWorkspace.ts',import.meta.url);
+const path=new URL('../src/lib/gmailReviewWorkspace.ts',import.meta.url);
 const compiled=ts.transpileModule(existsSync(path)?readFileSync(path,'utf8'):'',{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;
 const { mergeReviews, nextReviewId, readReviewWorkspace, writeReviewWorkspace, applicationChoices }=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 const rows=[{message_id:'new',received_at:'2026-10-16T12:00:00Z'},{message_id:'middle',received_at:'2026-10-16T11:00:00Z'},{message_id:'old',received_at:'2026-10-15T12:00:00Z'}];

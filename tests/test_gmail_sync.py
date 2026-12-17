@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app.database import get_db
-from app.gmail_sync import _record_message, _event, _match_application, pending_reviews, resolve_review
+from app.services.gmail_sync import _record_message, _event, _match_application, pending_reviews, resolve_review
 from app.main import app
 
 

@@ -1,25 +1,34 @@
 import { useEffect, useState } from 'react';
-import { loadMessagePreview } from '../gmailMessagePreview';
-import type { GmailMessagePreview as Preview } from '../gmailMessagePreview';
+import { loadMessagePreview } from '../lib/gmailMessagePreview';
+import type { GmailMessagePreview as Preview } from '../lib/gmailMessagePreview';
 
 export function GmailMessagePreview({ messageId, connected }: { messageId: string; connected: boolean }) {
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(connected);
   const [attempt, setAttempt] = useState(0);
+  const requestKey = `${messageId}:${connected ? 1 : 0}:${attempt}`;
+  const [result, setResult] = useState<{ key: string; preview: Preview | null; error: string } | null>(null);
 
   useEffect(() => {
-    setPreview(null); setError(''); setLoading(connected);
     if (!connected) return;
     const controller = new AbortController();
     let active = true;
     void loadMessagePreview(messageId, controller.signal).then(value => {
-      if (active) setPreview(value);
+      if (active) setResult({ key: requestKey, preview: value, error: '' });
     }).catch(reason => {
-      if (active) setError(reason instanceof Error ? reason.message : 'Could not load email preview. Try again or open the original in Gmail.');
-    }).finally(() => { if (active) setLoading(false); });
+      if (active) {
+        setResult({
+          key: requestKey,
+          preview: null,
+          error: reason instanceof Error ? reason.message : 'Could not load email preview. Try again or open the original in Gmail.',
+        });
+      }
+    });
     return () => { active = false; controller.abort(); };
-  }, [messageId, connected, attempt]);
+  }, [messageId, connected, requestKey]);
+
+  const current = result?.key === requestKey ? result : null;
+  const preview = current?.preview ?? null;
+  const error = current?.error ?? '';
+  const loading = connected && current === null;
 
   return <section aria-label="Email preview" aria-busy={loading} className="min-w-0 space-y-3 rounded-lg border border-ui-line-soft bg-ui-page/40 p-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-xs font-medium text-ui-muted">Email preview</h5><span className="text-xs text-ui-muted">Read live · Not saved</span></div>

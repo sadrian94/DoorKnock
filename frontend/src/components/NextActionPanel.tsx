@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { NextAction } from '../types';
-import { defaultProgressEvent } from '../progressDefaults';
-import { defaultReminderDate, formatDate } from '../time';
+import { defaultProgressEvent } from '../lib/progressDefaults';
+import { defaultReminderDate, formatDate } from '../lib/time';
 import { useTimeSettings } from '../timeSettings';
 
 const EVENTS = [
@@ -31,7 +31,8 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
   const { settings } = useTimeSettings();
   const [open, setOpen] = useState(false);
   const [edited, setEdited] = useState(false);
-  const [reviewAction, setReviewAction] = useState<NextAction | null>(null);
+  const [reviewState, setReviewState] = useState<{ action: NextAction; value: NextAction } | null>(null);
+  const reviewAction = reviewState?.action === action ? reviewState.value : null;
   const shownAction = reviewAction || action;
   const suggestedEvent = defaultProgressEvent(currentStage, shownAction.kind);
   const shortcut = (currentStage === 'saved' || (DIRECT_ACTIONS.includes(shownAction.kind) && !['closed', 'offer'].includes(currentStage)))
@@ -39,8 +40,11 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
   const [event, setEvent] = useState(suggestedEvent);
   const [quick, setQuick] = useState(false);
   const [fromLater, setFromLater] = useState(false);
-  const [dismissedCount, setDismissedCount] = useState(0);
-  const [dismissedChecks, setDismissedChecks] = useState(0);
+  const [dismissed, setDismissed] = useState<{ appId: string; count: number; checks: number }>({
+    appId: action.application_id, count: 0, checks: 0,
+  });
+  const dismissedCount = dismissed.appId === action.application_id ? dismissed.count : 0;
+  const dismissedChecks = dismissed.appId === action.application_id ? dismissed.checks : 0;
   const [occurred, setOccurred] = useState(localInputNow);
   const [deadline, setDeadline] = useState('');
   const [expected, setExpected] = useState('');
@@ -65,12 +69,6 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
   useEffect(() => { onBusyChange?.(busy); return () => onBusyChange?.(false); }, [busy, onBusyChange]);
   useEffect(() => { onReviewChange?.(!!reviewAction); return () => onReviewChange?.(false); }, [reviewAction, onReviewChange]);
   useEffect(() => { onDirtyChange?.(open && edited); return () => onDirtyChange?.(false); }, [open, edited, onDirtyChange]);
-
-  useEffect(() => {
-    setReviewAction(null);
-    if ((action.postponement_count || 0) < 2) setDismissedCount(0);
-    if ((action.status_check_count || 0) < 2) setDismissedChecks(0);
-  }, [action]);
 
   function start(eventType: string, isQuick: boolean) {
     setEvent(eventType); setQuick(isQuick); setEdited(false); setOpen(true);
@@ -115,12 +113,17 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
           || (event === 'status_checked' && result.status_review_required)) {
         // Keep the row mounted until the user reviews it, even if its new date
         // falls outside the Dashboard's attention window.
-        setReviewAction(result);
+        setReviewState({ action, value: result });
         setOpen(false);
         return;
       }
       await onRecorded(progress);
-      setReviewAction(null);
+      setDismissed({
+        appId: action.application_id,
+        count: (result.postponement_count || 0) < 2 ? 0 : dismissedCount,
+        checks: (result.status_check_count || 0) < 2 ? 0 : dismissedChecks,
+      });
+      setReviewState(null);
       setOpen(false);
       setExpected('');
       setDeadline('');
@@ -133,9 +136,8 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
     setBusy(true); setError('');
     try {
       await onRecorded(pendingProgress);
-      setDismissedCount(postponements);
-      setDismissedChecks(statusChecks);
-      setReviewAction(null);
+      setDismissed({ appId: action.application_id, count: postponements, checks: statusChecks });
+      setReviewState(null);
     } catch {
       setError('The reminder is saved. Refresh the application to reload its actions.');
     } finally { setBusy(false); }

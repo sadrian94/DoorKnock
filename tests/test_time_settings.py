@@ -69,7 +69,8 @@ def test_local_clock_handles_midnight_and_dst(tmp_path, monkeypatch, instant, wa
 
 
 def test_manual_and_gmail_stages_use_same_local_calendar_day(tmp_path, monkeypatch):
-    from app import clock, crud, gmail_sync
+    from app import clock, crud
+    from app.services import gmail_sync
 
     monkeypatch.setattr(clock, "SETTINGS_PATH", tmp_path / "time-settings.json")
     freeze_clock(monkeypatch, datetime(2026, 9, 30, 2, tzinfo=timezone.utc))
@@ -107,7 +108,8 @@ def test_document_directory_uses_local_day(tmp_path, monkeypatch):
 
 def test_gmail_older_message_check_uses_local_day(tmp_path, monkeypatch):
     import base64
-    from app import clock, gmail_sync
+    from app import clock
+    from app.services import gmail_sync
 
     monkeypatch.setattr(clock, "SETTINGS_PATH", tmp_path / "time-settings.json")
     monkeypatch.setenv("DOORKNOCK_DB_PATH", str(tmp_path / "gmail-day.db"))

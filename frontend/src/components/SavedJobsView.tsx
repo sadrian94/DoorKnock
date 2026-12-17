@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Search, MapPin, DollarSign, Building2, Briefcase, Sparkles, Plus } from 'lucide-react';
 import type { Job } from '../types';
-import { sortCards, type CardSort } from '../sortCards';
+import { sortCards, type CardSort } from '../lib/sortCards';
 
 interface SavedJobsViewProps {
   jobs: Job[];
