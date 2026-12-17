@@ -30,7 +30,7 @@ projects:
 """,
         encoding="utf-8",
     )
-    evidence_path = workspace / "master_resume" / "master_evidence.yaml"
+    evidence_path = workspace / "master_evidence" / "master_evidence.yaml"
     evidence_path.parent.mkdir()
     evidence_path.write_text(
         """schema_version: 1

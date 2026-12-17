@@ -7,7 +7,7 @@ This reference defines the 4 core outreach archetypes in DoorKnock, with strict 
 ## Strict Boundaries & Anti-Spam Constraints
 
 1. **Human-in-the-Loop Confirmation**: All generated outreach is saved as a `draft` in DoorKnock DB (`outreach_messages`) and output markdown. The user must review, customize if desired, and send manually.
-2. **Zero Hallucination Anchor**: Every metric, achievement, and technical toolchain cited must trace directly to `workspace/master_resume/master_evidence.yaml` and `workspace/profile.yaml`.
+2. **Zero Hallucination Anchor**: Every metric, achievement, and technical toolchain cited must trace directly to `workspace/master_evidence/master_evidence.yaml` and `workspace/profile.yaml`.
 3. **Sepia De-AI Blacklist**:
    - Strictly ban chatbot filler: *"I hope this email finds you well"*, *"I came across your profile and was impressed"*, *"I would love the opportunity to"*, *"As a passionate and results-driven professional"*.
    - Strictly ban sycophancy: Never flatter blindly; respect their time by getting straight to the technical point.

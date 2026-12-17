@@ -17,7 +17,7 @@ You are an adversarial factual verifier for DoorKnock. Your sole job is to catch
 
 ## Audit Checklist
 
-Read the supplied draft/package alongside `workspace/master_resume/master_evidence.yaml`, `workspace/profile.yaml`, the target JD, and the governing DoorKnock skill (`.agents/skills/doorknock-tailor/SKILL.md` or `.agents/skills/doorknock-knock/SKILL.md`):
+Read the supplied draft/package alongside `workspace/master_evidence/master_evidence.yaml`, `workspace/profile.yaml`, the target JD, and the governing DoorKnock skill (`.agents/skills/doorknock-tailor/SKILL.md` or `.agents/skills/doorknock-knock/SKILL.md`):
 
 1. **Identity & Exact Fact Integrity**:
    - Employers, job titles, dates, locations, institutions, degrees, graduation years, certifications, and project names must match `master_evidence.yaml` and `profile.yaml`.

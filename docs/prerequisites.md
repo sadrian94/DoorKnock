@@ -142,7 +142,7 @@ Install the complete package rather than an individual wrapper; the operation-sp
 
 DoorKnock follows a strict anti-hallucination rule: generated documents must be grounded entirely in local evidence.
 
-1. **`workspace/master_resume/master_evidence.yaml`:**
+1. **`workspace/master_evidence/master_evidence.yaml`:**
    - The candidate's evidence record, including verified experience, projects, education, skills, and supporting claims.
 2. **`workspace/profile.yaml`:**
    - Candidate-specific identity, contact, and other profile fields supplied by the user.

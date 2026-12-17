@@ -25,7 +25,9 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # Candidate PII isolated workspace
 WORKSPACE_DIR = BASE_DIR / "workspace"
 APPLICATIONS_DIR = WORKSPACE_DIR / "applications"
-DOORKNOCK_MASTER_EVIDENCE_YAML_PATH = WORKSPACE_DIR / "master_resume" / "master_evidence.yaml"
+INTERVIEWS_DIR = WORKSPACE_DIR / "interviews"
+DOORKNOCK_MASTER_EVIDENCE_YAML_PATH = WORKSPACE_DIR / "master_evidence" / "master_evidence.yaml"
+LEGACY_MASTER_EVIDENCE_YAML_PATH = WORKSPACE_DIR / "master_resume" / "master_evidence.yaml"
 
 
 CORS_ORIGINS = [

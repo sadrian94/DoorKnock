@@ -15,7 +15,7 @@ For an ordinary resume request, create one initial version. When the saved one-p
 ## Core Philosophy
 
 1. **Strict Truth Anchor (Anti-Hallucination)**:
-   - Ground truth is anchored on `workspace/master_resume/master_evidence.yaml` and `workspace/profile.yaml`.
+   - Ground truth is anchored on `workspace/master_evidence/master_evidence.yaml` and `workspace/profile.yaml`.
    - Never invent degrees, employers, unverified tools, or inflate numerical metrics beyond what is verified in the candidate's master resume and profile.
 2. **Relevant Evidence First**:
    - Select verified accomplishments that address the posting's stated requirements; do not claim knowledge of internal problems from inference alone.
@@ -67,7 +67,7 @@ For document-only authoring, run the authored-package validator/compiler and ins
 
 For an explicitly approved narrow edit, reuse the existing document's applicable role/evidence analysis and package, update the affected fields and any impacted alignment or claim references, and compare all unintended content against the prior version. Do not repeat full JD discovery or redraft unrelated sections. Validate and inspect the staged PDF, preserve version history, and follow the pre-publication visual gate below.
 
-1. Read the target posting and the gitignored `workspace/master_resume/master_evidence.yaml` and `workspace/profile.yaml`. Use targeted searches and reads for role-relevant evidence, its parent confirmation limits, and supporting source records; avoid serializing or re-reading the full evidence bank on every revision. Keep candidate facts inside `workspace/`; never put them in tracked source, prompts, or tests.
+1. Read the target posting and the gitignored `workspace/master_evidence/master_evidence.yaml` and `workspace/profile.yaml`. Use targeted searches and reads for role-relevant evidence, its parent confirmation limits, and supporting source records; avoid serializing or re-reading the full evidence bank on every revision. Keep candidate facts inside `workspace/`; never put them in tracked source, prompts, or tests.
 2. Build `keyword_alignment` before drafting, using the contract below. Map the main job requirements to specific verified evidence, retaining important unsupported requirements as gaps. Treat company recon as uncertain context.
    Use that map as the writing brief: read each linked source statement, identify its actual action, object, method and supported result, then rewrite that same work using equivalent JD verbs and nouns in the planned document sections. Change sentence structure and emphasis where useful; preserve domain, tools, employer/project, responsibility, seniority, provenance and metric scope. If a JD term would change the meaning, keep accurate wording and leave that term as a gap. Rewrite only the tailored document; preserve the evidence bank's original statements. The Summary synthesizes the selected experience rather than repeating the rewritten bullets.
 3. For a resume, draft positioning, then `Experience` (and optional `Projects` only when relevant to the target JD), then `Skills`, `Education` and `Certifications`. Preserve exact identity, dates, degrees, certifications, employers, tools, and metrics from evidence. Review each section against its sources.
@@ -158,7 +158,7 @@ The preview's compilation receipt is retained separately in the application dire
 ## Output Artifacts
 All generated files are saved under:
 ```
-workspace/applications/application-[application-key-sha256]/
+workspace/applications/YYYY-MM-DD-<company>-<title>-<shortid>/
 ├── resume/
 │   └── v001/[Candidate_Name]_Resume_[Company].pdf (+ .typ and workspace-metadata.json)
 ├── cover-letter/
@@ -167,4 +167,4 @@ workspace/applications/application-[application-key-sha256]/
 ```
 Each type increments separately. Existing paired `versions/vNNN/` files remain readable.
 
-New application directories use a stable key digest, including before the first preview is published, so cross-day resume/letter preparation shares one workspace. Existing identified directories are reused without moving them. New-format versions become visible to the document resolver only after the latest index atomically records that exact version and filename; an uncommitted or orphaned version folder is not a published document. Keep compilation receipts and index files intact; do not recover an interrupted publication by manually copying a PDF into a version folder.
+New application directories use `YYYY-MM-DD-<company>-<title>-<shortid>` (company slug capped at 20 characters, title slug capped at 24 characters, and a 6-character application-key digest), including before the first preview is published, so cross-day resume/letter preparation shares one workspace. Existing identified directories are reused without moving them. Do not leave temporary `authored_*.json` drafts in `workspace/` root or `*-agent-work` scratch directories in `workspace/applications/`; stage temporary authored inputs inside the application directory or a dedicated temporary/archive folder and clean up after publication. New-format versions become visible to the document resolver only after the latest index atomically records that exact version and filename; an uncommitted or orphaned version folder is not a published document. Keep compilation receipts and index files intact; do not recover an interrupted publication by manually copying a PDF into a version folder.

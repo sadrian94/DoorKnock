@@ -76,7 +76,7 @@ SYNTHETIC_EVIDENCE = {
 
 @pytest.fixture
 def synthetic_evidence_file(tmp_path, monkeypatch):
-    path = tmp_path / "workspace" / "master_resume" / "master_evidence.yaml"
+    path = tmp_path / "workspace" / "master_evidence" / "master_evidence.yaml"
     path.parent.mkdir(parents=True)
     path.write_text(yaml.safe_dump(SYNTHETIC_EVIDENCE, sort_keys=False), encoding="utf-8")
     monkeypatch.setattr("app.evidence.DOORKNOCK_MASTER_EVIDENCE_YAML_PATH", path)
@@ -106,7 +106,7 @@ def test_get_candidate_master_context_uses_synthetic_yaml(synthetic_evidence_fil
 
 
 def test_missing_yaml_does_not_fall_back_to_plaintext(tmp_path, monkeypatch):
-    evidence_path = tmp_path / "workspace" / "master_resume" / "master_evidence.yaml"
+    evidence_path = tmp_path / "workspace" / "master_evidence" / "master_evidence.yaml"
     evidence_path.parent.mkdir(parents=True)
     (evidence_path.parent / "master_resume.txt").write_text(
         "Synthetic legacy fallback content that must be ignored.", encoding="utf-8"
@@ -117,7 +117,7 @@ def test_missing_yaml_does_not_fall_back_to_plaintext(tmp_path, monkeypatch):
 
 
 def test_profile_context_requires_valid_yaml(tmp_path, monkeypatch):
-    evidence_path = tmp_path / "workspace" / "master_resume" / "master_evidence.yaml"
+    evidence_path = tmp_path / "workspace" / "master_evidence" / "master_evidence.yaml"
     evidence_path.parent.mkdir(parents=True)
     (evidence_path.parent / "master_resume.txt").write_text(
         "Synthetic legacy fallback content that must not be returned.", encoding="utf-8"
@@ -127,3 +127,21 @@ def test_profile_context_requires_valid_yaml(tmp_path, monkeypatch):
 
     with pytest.raises(ValueError, match="master_evidence.yaml"):
         get_candidate_profile_context()
+
+
+def test_load_master_evidence_falls_back_to_legacy_master_resume_dir(tmp_path, monkeypatch):
+    workspace = tmp_path / "workspace"
+    legacy_path = workspace / "master_resume" / "master_evidence.yaml"
+    legacy_path.parent.mkdir(parents=True)
+    legacy_path.write_text(yaml.safe_dump(SYNTHETIC_EVIDENCE, sort_keys=False), encoding="utf-8")
+
+    monkeypatch.setattr("app.evidence.WORKSPACE_DIR", workspace)
+    monkeypatch.setattr(
+        "app.evidence.DOORKNOCK_MASTER_EVIDENCE_YAML_PATH",
+        workspace / "master_evidence" / "master_evidence.yaml",
+    )
+    monkeypatch.setattr("app.evidence.LEGACY_MASTER_EVIDENCE_YAML_PATH", legacy_path)
+
+    data = load_master_evidence()
+    assert data is not None
+    assert data["experiences"][0]["company"] == "Apex Logistics"

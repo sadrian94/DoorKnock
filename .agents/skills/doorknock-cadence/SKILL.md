@@ -71,7 +71,7 @@ A brief status query is acceptable: identify the role/date, reaffirm interest,
 ask about the next-step timeline and offer relevant information if useful.
 New artifacts are optional and must be real, evidence-backed and relevant.
 Prefer the existing thread. Coordinate multiple roles involving one contact.
-Use `workspace/master_resume/master_evidence.yaml` for candidate claims.
+Use `workspace/master_evidence/master_evidence.yaml` for candidate claims.
 Present drafts for review; do not send, upload or contact anyone.
 
 ## Confirmed events and reminder controls

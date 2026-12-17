@@ -8,7 +8,7 @@ metadata:
 
 # DoorKnock Refine Skill (淬金 / 事實定錨)
 
-Use this skill to strengthen `workspace/master_resume/master_evidence.yaml`. It is the sole maintained master evidence file; tailored resumes are outputs built from it.
+Use this skill to strengthen `workspace/master_evidence/master_evidence.yaml`. It is the sole maintained master evidence file; tailored resumes are outputs built from it.
 
 ## Primary timing: post-submission retrospective
 

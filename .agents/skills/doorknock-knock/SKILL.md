@@ -41,7 +41,7 @@ Use this skill to draft personalized, multi-touch outreach scripts across Linked
   - Contact Name, Title, Type (`hiring_manager`, `recruiter`, `peer`), and identified discussion hooks.
 - Retrieve candidate factual anchors from:
   - `workspace/profile.yaml` (Name, contact, LinkedIn URL, work authorization status).
-  - `workspace/master_resume/master_evidence.yaml` (Confirmed metrics, tools, and employer track record).
+  - `workspace/master_evidence/master_evidence.yaml` (Confirmed metrics, tools, and employer track record).
 
 ### Step 2: Draft Across Archetypes
 Generate tailored drafts for the appropriate channels based on available contact points:

@@ -6,7 +6,7 @@ import yaml
 
 @pytest.fixture
 def synthetic_evidence_file(tmp_path, monkeypatch):
-    path = tmp_path / "workspace" / "master_resume" / "master_evidence.yaml"
+    path = tmp_path / "workspace" / "master_evidence" / "master_evidence.yaml"
     path.parent.mkdir(parents=True)
     path.write_text(
         yaml.safe_dump({

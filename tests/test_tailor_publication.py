@@ -621,15 +621,27 @@ async def test_unpublished_application_reused_across_days(tmp_path, monkeypatch,
     text = "Analyzed operational records and prepared reports for team review. " * 3
     package = {"tailor_strategy": {}, "resume": {"summary": text, "experiences": [], "projects": [],
                "skills": [], "education": [], "certifications": ""}, "cover_letter": {"paragraphs": [text]}}
-    # Identity is stable even when no preview or index has been written yet.
-    assert engine._application_dir(job, "Example Co", "Analyst", "2026-11-12") == engine._application_dir(
-        job, "Renamed Company", "Changed Title", "2026-11-13")
+    # First creation uses compact YYYY-MM-DD-company-title-shortid naming with bounded slugs.
+    initial_dir = engine._application_dir(job, "Example Co", "Analyst", "2026-11-12")
+    assert initial_dir.name.startswith("2026-11-12-example-co-analyst-")
+    assert len(initial_dir.name.rsplit("-", 1)[-1]) == 6
+    long_dir = engine._application_dir(
+        {"id": "long-name-job"},
+        "Very Long International Logistics Corporation",
+        "Senior Enterprise Business Intelligence Systems Analyst III",
+        "2026-11-12",
+    )
+    assert long_dir.name.startswith("2026-11-12-")
+    assert "--" not in long_dir.name
+    assert len(long_dir.name) <= len("2026-11-12-") + 20 + 1 + 24 + 1 + 6
     monkeypatch.setattr(engine, "local_today", lambda: date(2026, 11, 12))
     resume = await engine.tailor_application_documents(job, authored_documents=package, preview_only=True)
     monkeypatch.setattr(engine, "local_today", lambda: date(2026, 11, 13))
-    letter = await engine.tailor_application_documents(job, document_type="cover_letter",
+    renamed_job = {**job, "company": "Renamed Company", "title": "Changed Title"}
+    letter = await engine.tailor_application_documents(renamed_job, document_type="cover_letter",
                                                      authored_documents=package, preview_only=True)
     app_dir = Path(resume["preview_dir"]).parent
+    assert app_dir == initial_dir
     assert Path(letter["preview_dir"]).parent == app_dir
     assert not (app_dir / "workspace-metadata.json").exists()
     for result in (letter, resume):

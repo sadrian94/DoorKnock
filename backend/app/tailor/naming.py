@@ -8,7 +8,7 @@ def sanitize_slug(text: str, max_len: int = 50) -> str:
     s = text.lower().strip()
     s = re.sub(r'[^a-z0-9]+', '-', s)
     s = re.sub(r'-+', '-', s).strip('-')
-    return s[:max_len]
+    return s[:max_len].strip('-')
 
 def sanitize_title_case(text: str, max_len: int = 40) -> str:
     """Clean string for file names: e.g. 'Brinkmann_Constructors'."""
@@ -44,12 +44,17 @@ def generate_application_workspace_dirname(
     company: str,
     title: str,
     date_str: Optional[str] = None,
+    short_id: Optional[str] = None,
 ) -> str:
     """
-    Format: YYYY-MM-DD-company-position
-    e.g.: 2026-09-18-brinkmann-constructors-data-analyst
+    Format: YYYY-MM-DD-company-position[-shortid]
+    e.g.: 2026-09-18-brinkmann-constructo-data-analyst-a1b2c3
     """
     d = date_str or local_today().isoformat()
-    comp_slug = sanitize_slug(company, max_len=30) or "company"
-    title_slug = sanitize_slug(title, max_len=35) or "job"
+    comp_slug = sanitize_slug(company, max_len=20) or "company"
+    title_slug = sanitize_slug(title, max_len=24) or "job"
+    if short_id:
+        clean_id = re.sub(r'[^a-z0-9]', '', short_id.lower())[:8]
+        if clean_id:
+            return f"{d}-{comp_slug}-{title_slug}-{clean_id}"
     return f"{d}-{comp_slug}-{title_slug}"

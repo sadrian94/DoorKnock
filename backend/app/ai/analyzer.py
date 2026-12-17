@@ -18,7 +18,7 @@ Guiding Principles:
 """
 
 ANALYSIS_PROMPT_TEMPLATE = """
-Candidate evidence loaded from workspace/master_resume/master_evidence.yaml:
+Candidate evidence loaded from workspace/master_evidence/master_evidence.yaml:
 <evidence>
 {candidate_profile}
 </evidence>

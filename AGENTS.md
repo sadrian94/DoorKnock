@@ -18,7 +18,7 @@ DoorKnock is a candidate-agnostic, local job application and document tailoring 
 
 | Request | Skill | Boundary |
 | --- | --- | --- |
-| Audit or improve candidate evidence | `doorknock-refine` | Update `workspace/master_resume/master_evidence.yaml` only with confirmed claims; preserve a backup. |
+| Audit or improve candidate evidence | `doorknock-refine` | Update `workspace/master_evidence/master_evidence.yaml` only with confirmed claims; preserve a backup. |
 | Import HiringCafe Saved jobs into DoorKnock | `doorknock-import` | Deduplicate, save new jobs, and verify requested fit analysis and company recon on the existing records. |
 | Research a role, employer, or contact | `doorknock-scout` | Verify current role and source identity. Research alone does not import a job or save contacts. |
 | Tailor or review a resume or cover letter | `doorknock-tailor` | A review is diagnostic only. An edit must stay within the requested content or layout scope. |
@@ -42,7 +42,8 @@ Keep the main conversation as coordinator for user confirmations, drafting, and 
 
 ## Data and privacy boundaries
 
-- `workspace/profile.yaml` holds candidate identity, contact details, and personal URL metadata. `workspace/master_resume/master_evidence.yaml` is the maintained source for candidate experience, education, skills, projects, and claims. `workspace/applications/` holds private tailored outputs; `workspace/interviews/` holds brief practice progress.
+- `workspace/profile.yaml` holds candidate identity, contact details, and personal URL metadata. `workspace/master_evidence/master_evidence.yaml` is the maintained source for candidate experience, education, skills, projects, and claims. `workspace/applications/` holds private tailored outputs (`YYYY-MM-DD-<company>-<title>-<shortid>/`); `workspace/interviews/` holds interview preparation materials and practice progress (`YYYY-MM-DD-<company>-<title>-<shortid>/`).
+- Keep `workspace/` root clean and limited to `profile.yaml`, `time-settings.json`, `master_evidence/`, `applications/`, `interviews/`, `general_resumes/`, and `_archive/`. Put one-off scripts, temporary previews (HTML/TXT/JSON), and scratch experiments in the Git-ignored repository-root `scratch/` directory rather than `workspace/` root or `workspace/applications/`. Store manual or historical backups (`*.bak`) in `workspace/_archive/backups/` (`backup_master_evidence()` backups stay in `workspace/master_evidence/`). Use `uv run python backend/scripts/organize_workspace.py --dry-run` to audit and maintain workspace hygiene.
 - `data/jobs.db` holds local jobs, contacts, outreach drafts, applications, and timeline events. It is application state, not a second authority for candidate accomplishments. Both `workspace/` and `data/` are Git-ignored private data.
 - Never put real candidate names, phone numbers, personal emails, social URLs, specific employment or degree history, or private metrics in tracked code, prompts, skills, configuration, docs, examples, or tests. Use abstract placeholders and synthetic fixtures. Resolve candidate details dynamically at runtime.
 - Do not copy raw personal emails, recipient lists, subject lines, message bodies, or source URLs into a new endpoint or database intake design without the user's explicit request for that data flow. Keep private data local and avoid unnecessary retention.

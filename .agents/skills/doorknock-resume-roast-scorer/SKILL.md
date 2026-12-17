@@ -21,7 +21,7 @@ A review does not authorize editing the resume, updating evidence or application
 
 ## Reviewer Inputs and Separation
 
-Use only the supplied resume, target role, optional JD and target level. Do not read `workspace/master_resume/master_evidence.yaml`, `workspace/profile.yaml`, application records, prior scores, candidate memories or author defenses to perform this review. The point is what a hiring reader can see in the document, not what the author can explain privately.
+Use only the supplied resume, target role, optional JD and target level. Do not read `workspace/master_evidence/master_evidence.yaml`, `workspace/profile.yaml`, application records, prior scores, candidate memories or author defenses to perform this review. The point is what a hiring reader can see in the document, not what the author can explain privately.
 
 For explicitly blind review, the coordinator launches a fresh reviewer context/process with those inputs and this skill only. The reviewer is already the dispatched worker and must not try to spawn another reviewer. The coordinator verifies launch separation; the reviewer discloses any received candidate-background contamination. A role switch in a conversation already containing candidate history is not independently blind. Procedural separation is not an OS access sandbox.
 

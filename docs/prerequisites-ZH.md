@@ -126,7 +126,7 @@ Install the complete package rather than an individual wrapper; the operation-sp
 
 DoorKnock 嚴格貫徹「零捏造 (Anti-Hallucination)」準則，所有文書生成必須百分之百錨定於本地事實：
 
-1. **`workspace/master_resume/master_evidence.yaml`**：
+1. **`workspace/master_evidence/master_evidence.yaml`**：
    - 候選人的證據紀錄，包含已核實的經歷、專案、教育、技能及相關主張。
 2. **`workspace/profile.yaml`**：
    - 由使用者提供、只供本機使用的候選人身份、聯絡資料及其他個人檔案欄位。

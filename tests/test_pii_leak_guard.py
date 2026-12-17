@@ -74,7 +74,9 @@ def get_candidate_pii_tokens(root) -> list[str]:
         if not tokens:
             pytest.fail('Cannot extract comparison values from private profile.', pytrace=False)
 
-    evidence_path = root / "workspace" / "master_resume" / "master_evidence.yaml"
+    evidence_path = root / "workspace" / "master_evidence" / "master_evidence.yaml"
+    if not evidence_path.exists():
+        evidence_path = root / "workspace" / "master_resume" / "master_evidence.yaml"
     if evidence_path.exists():
         before = len(tokens)
         try:

@@ -24,10 +24,12 @@ In DoorKnock, **System** and **Data** are strictly decoupled into two isolated r
 │  workspace/                                            │
 │  ├── profile.yaml                                      │
 │  │   (Name, phone, email, links, project URLs)        │
-│  ├── master_resume/master_evidence.yaml               │
+│  ├── master_evidence/master_evidence.yaml             │
 │  │   (Full factual employment & degree history)        │
-│  └── applications/                                     │
-│      (Generated PDFs, Typst source, tailored metadata) │
+│  ├── applications/                                     │
+│  │   (Generated PDFs, Typst source, tailored metadata) │
+│  └── interviews/                                       │
+│      (Interview prep materials & practice progress)    │
 │                                                        │
 │  * Strictly Local, Zero PII Leaks, Total Privacy       │
 └────────────────────────────────────────────────────────┘
@@ -90,7 +92,7 @@ To use DoorKnock for a different candidate:
        keywords: ["keyword1", "keyword2"]
        url: "https://github.com/yourprofile/project-repo"
    ```
-3. Place structured, evidence-backed candidate history at `workspace/master_resume/master_evidence.yaml`.
+3. Place structured, evidence-backed candidate history at `workspace/master_evidence/master_evidence.yaml`.
 4. Run the automated check:
    ```powershell
    uv run pytest tests

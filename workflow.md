@@ -20,7 +20,7 @@ Use `doorknock-flow` to coordinate multiple phases only when the user asks for a
 ## 2. Data ownership
 
 - `workspace/profile.yaml` holds candidate identity, contact details, and personal links.
-- `workspace/master_resume/master_evidence.yaml` is the maintained source for candidate experience, education, skills, and projects. A job requirement or AI inference cannot become a candidate fact.
+- `workspace/master_evidence/master_evidence.yaml` is the maintained source for candidate experience, education, skills, and projects. A job requirement or AI inference cannot become a candidate fact.
 - `workspace/applications/` holds private document inputs, compiled output, and version metadata. `workspace/interviews/` holds concise practice progress.
 - `data/jobs.db` holds jobs, match analyses, company research, contacts, outreach drafts, application stages, and timeline events. It records local application state; it is not another source of candidate accomplishments.
 

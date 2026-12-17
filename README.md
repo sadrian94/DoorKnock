@@ -106,7 +106,7 @@ Before using analysis and tailoring, create these private files:
 
 ```text
 workspace/profile.yaml                         Identity, contact details, links
-workspace/master_resume/master_evidence.yaml    Experience, projects, skills, claims
+workspace/master_evidence/master_evidence.yaml    Experience, projects, skills, claims
 ```
 
 Start with the [workspace setup examples](docs/code-data-separation.md#3-how-to-set-up-a-new-candidate-workspace) and the [master evidence schema](docs/evidence-schema.md). The v2 schema defines sources, claim status, stable evidence IDs, conservative migration, and numeric claim references for publication. Existing v1 evidence banks remain readable. Workspace setup is manual; there is no first-run wizard.

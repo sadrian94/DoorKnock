@@ -1,6 +1,6 @@
 # DoorKnock Master Evidence Refinement Rubric (淬金準則)
 
-Use this rubric to find meaningful evidence gaps in `workspace/master_resume/master_evidence.yaml`. For a target role, prioritize relevant dimensions; for a comprehensive pass, apply the dimensions across the full evidence bank.
+Use this rubric to find meaningful evidence gaps in `workspace/master_evidence/master_evidence.yaml`. For a target role, prioritize relevant dimensions; for a comprehensive pass, apply the dimensions across the full evidence bank.
 
 ---
 

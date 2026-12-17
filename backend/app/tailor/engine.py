@@ -26,6 +26,7 @@ from .alignment import (
     build_rewrite_context,
 )
 from .naming import (
+    generate_application_workspace_dirname,
     generate_document_filename,
     get_candidate_display_name,
 )
@@ -109,8 +110,15 @@ def _application_dir(job_data: Dict[str, Any], company: str, title: str, date_st
             raise ValueError("Multiple application directories share this key; reconcile them before tailoring")
         if matching:
             return matching[0]
-    # Stable even before the first preview is finished, across dates and label edits.
-    return APPLICATIONS_DIR / f"application-{hashlib.sha256(key.encode('utf-8')).hexdigest()}"
+    raw_applied = str(job_data.get("applied_date") or "").strip()[:10]
+    date_part = raw_applied if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_applied) else (date_stamp or local_today().isoformat())
+    short_id = hashlib.sha256(key.encode("utf-8")).hexdigest()[:6]
+    return APPLICATIONS_DIR / generate_application_workspace_dirname(
+        company,
+        title,
+        date_str=date_part,
+        short_id=short_id,
+    )
 
 def _next_version_number(app_dir: Path, doc_type: str) -> int:
     from ..services.documents import scan_document_versions
@@ -319,7 +327,7 @@ def load_candidate_base_context() -> Dict[str, Any]:
     from ..evidence import get_candidate_master_context
     candidate_evidence_context = get_candidate_master_context()
     if not candidate_evidence_context:
-        raise ValueError("Candidate master evidence is missing or invalid: workspace/master_resume/master_evidence.yaml")
+        raise ValueError("Candidate master evidence is missing or invalid: workspace/master_evidence/master_evidence.yaml")
 
 
     display_name = get_candidate_display_name(pref_name or full_name)

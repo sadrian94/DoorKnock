@@ -1,6 +1,6 @@
 # Master evidence schema
 
-`workspace/master_resume/master_evidence.yaml` is the private evidence bank. Identity and contact metadata remain in `workspace/profile.yaml`. Neither file belongs in Git. The executable v2 contract is in `backend/app/evidence_schema.py` (`EvidenceV2`); `EvidenceV2.model_json_schema()` exposes its JSON Schema without candidate data.
+`workspace/master_evidence/master_evidence.yaml` is the private evidence bank. Identity and contact metadata remain in `workspace/profile.yaml`. Neither file belongs in Git. The executable v2 contract is in `backend/app/evidence_schema.py` (`EvidenceV2`); `EvidenceV2.model_json_schema()` exposes its JSON Schema without candidate data.
 
 ## Versions and migration
 
