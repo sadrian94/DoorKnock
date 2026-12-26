@@ -15,7 +15,7 @@ def escape_typst_markup(s: str) -> str:
     # Convert markdown double asterisk **bold** to Typst single asterisk *bold*
     s = re.sub(r'\*\*(.*?)\*\*', r'*\1*', s)
     s = s.replace('\\', '\\\\')
-    for char in ('$', '#', '[', ']', '@'):
+    for char in ('$', '#', '[', ']', '@', '~'):
         s = s.replace(char, f'\\{char}')
     return s
 

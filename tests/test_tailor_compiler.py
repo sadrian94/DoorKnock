@@ -178,3 +178,46 @@ def test_resume_compilation_without_projects(tmp_path: Path):
     assert result["text_complete"]
     extracted = PdfReader(result["pdf_path"]).pages[0].extract_text()
     assert "PROJECTS" not in extracted.upper()
+
+
+def test_escape_typst_markup_preserves_tilde(tmp_path: Path):
+    from app.tailor.compiler import escape_typst_markup
+
+    assert escape_typst_markup("cut from ~120 to ~60 minutes (~50%)") == r"cut from \~120 to \~60 minutes (\~50%)"
+
+    candidate = {
+        "name": "Jane Doe",
+        "display_name": "Jane_Doe",
+        "location": "Sample City",
+        "phone": "(555) 019-2834",
+        "email": "jane.doe@example.com",
+        "work_authorization": "Authorized to work in the United States",
+    }
+    resume_context = {
+        "candidate": candidate,
+        "resume": {
+            "target_role": "OPERATIONS DATA ANALYST",
+            "summary": "Reduced runtime from ~120 to ~60 minutes (~50%).",
+            "experiences": [
+                {
+                    "company": "Apex Logistics",
+                    "location": "Sample City",
+                    "title": "Data Operations Analyst",
+                    "dates": "2024–2025",
+                    "bullets": ["Processed ~100 daily stops across ~15 weekly routes."],
+                },
+            ],
+            "projects": [],
+            "skills": [{"category": "Analytics", "items": "SQL, Excel, Python"}],
+            "education": [{"institution": "State University", "degree": "B.S., Sample Analytics", "year": "2024", "location": "Sample City"}],
+            "certifications": "Sample Analytics Credential",
+        },
+    }
+    result = compile_document("resume.typ.j2", resume_context, tmp_path, "tilde_check")
+    assert result["success"], result.get("error")
+    extracted = PdfReader(result["pdf_path"]).pages[0].extract_text()
+    assert "~120" in extracted
+    assert "~60" in extracted
+    assert "~50%" in extracted
+    assert "~100" in extracted
+    assert "~15" in extracted
