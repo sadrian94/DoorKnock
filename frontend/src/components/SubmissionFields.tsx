@@ -1,29 +1,9 @@
-import { useEffect, useState } from 'react';
 import type { TimelineEvent } from '../types';
-
-type Choice = { version: string; filename: string; sha256: string };
-type Options = { resume: Choice[]; cover_letter: Choice[] };
-const kinds = [['resume', 'Resume'], ['cover_letter', 'Cover letter']] as const;
+import { documentKinds as kinds, documentRef } from '../lib/applicationCommand';
+import { useDocumentOptions } from '../lib/useDocumentOptions';
 
 export function SubmissionFields({ jobId }: { jobId: string }) {
-  const [options, setOptions] = useState<Options | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch(`/api/jobs/${encodeURIComponent(jobId)}/submission-options`, { signal: controller.signal });
-        if (!response.ok) throw new Error();
-        const data = await response.json();
-        if (!Array.isArray(data.resume) || !Array.isArray(data.cover_letter)) throw new Error();
-        if (!controller.signal.aborted) setOptions(data);
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [jobId]);
+  const { options, failed } = useDocumentOptions(jobId);
   return <fieldset className="space-y-2 rounded-xl border border-ui-line-soft p-3 text-xs text-ui-body">
     <legend className="px-1 font-semibold">Documents actually submitted</legend>
     <p className="text-ui-muted">Choose only confirmed versions. Leave unknown if unsure. Saving records this job description and match score as they appear now.</p>
@@ -32,7 +12,7 @@ export function SubmissionFields({ jobId }: { jobId: string }) {
       {kinds.map(([kind, label]) => <label key={kind} className="min-w-0">{label}
         <select name={`submitted_${kind}`} defaultValue="" className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2">
           <option value="">Unknown</option>
-          {options?.[kind].map(doc => <option key={doc.version} value={`${doc.version}:${doc.sha256}`}>{doc.version} · {doc.filename}</option>)}
+          {options?.[kind].map(doc => <option key={doc.version} value={documentRef(doc)}>{doc.version} · {doc.filename}</option>)}
           <option value="external">External or unlisted file</option>
           <option value="none">Not submitted</option>
         </select>

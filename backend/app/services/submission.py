@@ -115,6 +115,20 @@ def options(job_id: str) -> dict:
     return choices
 
 
+def selected_publication(job_id: str, kind: str, choice: str) -> Publication:
+    """Resolve the exact version and content selected in the local UI."""
+    version, _, expected = choice.partition(":")
+    match = _job_index(job_id)
+    if (kind not in ("resume", "cover_letter") or not match
+            or version not in (versions := _versions(match[1], kind))):
+        raise ValueError("Unrecognized published version for this job.")
+    path = match[0] / kind.replace("_", "-") / version / versions[version]
+    doc, _ = publication(path, APPLICATIONS_DIR, kind, job_id)
+    if doc.digest != expected:
+        raise ValueError("Document changed. Reopen the form to confirm the version.")
+    return doc
+
+
 def snapshot(conn, application_id: str, selections: dict) -> dict:
     """Capture current posting context separately from user-confirmed submitted versions."""
     job = conn.execute("""
@@ -123,18 +137,10 @@ def snapshot(conn, application_id: str, selections: dict) -> dict:
         FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.id=?
     """, (application_id,)).fetchone()
     docs = {}
-    match = None
     for kind, choice in selections.items():
         if choice in ("external", "none"):
             docs[kind] = {"version": choice}
             continue
-        version, _, expected = choice.partition(":")
-        match = match or _job_index(job["id"])
-        if not match or version not in (versions := _versions(match[1], kind)):
-            raise ValueError("Unrecognized published version for this job.")
-        path = match[0] / kind.replace("_", "-") / version / versions[version]
-        doc, _ = publication(path, APPLICATIONS_DIR, kind, job["id"])
-        if doc.digest != expected:
-            raise ValueError("Document changed. Reopen the form to confirm the version.")
-        docs[kind] = {"version": version, "filename": path.name, "sha256": doc.digest}
+        doc = selected_publication(job["id"], kind, choice)
+        docs[kind] = {"version": doc.version, "filename": doc.path.name, "sha256": doc.digest}
     return {"documents": docs, "posting_at_recording": dict(job)}

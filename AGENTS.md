@@ -26,11 +26,13 @@ DoorKnock is a candidate-agnostic, local job application and document tailoring 
 | Draft outreach or a follow-up message | `doorknock-knock` or `doorknock-cadence` | Produce a reviewable draft; do not send it. |
 | Review or update application history | `doorknock-cadence` | Read freely; write only user-confirmed events and outcomes to the existing record. |
 | Practice interview answers | `doorknock-interview` | Keep practice in the agent conversation. Practice does not change application state. |
-| Prepare ATS answers, maintain reusable questions or assist with application forms | `doorknock-apply` | Preview locally. External entry, upload and submission require separate authorization. |
+| Prepare ATS answers, maintain reusable questions or assist with application forms | `doorknock-apply` and [current CLI instructions](docs/apply.md#answer-memory-and-multi-page-forms) | Preview locally. External entry, upload and submission require separate authorization. |
 | Start or resume a candidate profile interview | `doorknock-apply` and the profile interview in `docs/apply.md` | Ask one topic at a time. Save confirmed answers locally within the requested scope. |
 | Run the full application journey | `doorknock-flow` | Check each phase against the user's authorization and the current record before acting. |
 
 Read a relevant skill directly from `.agents/skills/<name>/SKILL.md`. If a named skill is unavailable, say so and continue only with steps whose rules are clear from this contract and the user's request. Do not invent a workflow or claim a tool was used.
+
+For the application assistant, use `docs/apply.md` for the current scope choices and supported controls. The CLI can preview labelled native radio groups and linked single-select listboxes. Review each page and leave unsupported controls and navigation to the applicant. Enable US-scoped answers only for confirmed US roles.
 
 ### Subagent dispatch (when available)
 

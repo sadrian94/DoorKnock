@@ -36,9 +36,39 @@ Keep answer type separate from confirmation status. Use `confirmed` for verified
 
 When the user confirms a reusable answer for storage, back up the private profile under workspace/_archive/backups, update only the matching entry, verify YAML and preserve unrelated fields. Use a stable key with question, value, scope, source, confirmed_on, valid_until and status (pending or confirmed). Scope employer-specific responses accordingly. Never store credentials, government IDs, demographic disclosures or signatures. Leave attestations and consent to the applicant.
 
+## Prepare application from the job details
+
+Choose **Prepare application** in the job header. Check any warning about prior activity in Timeline. Pick Chrome or Edge and optionally select specific verified versions. Both attachments start empty. The selections are temporary and independent of the documents recorded in Update progress.
+
+Use **Copy command** and run it in an interactive terminal from the DoorKnock project root. The command contains the local job ID and, for each selected PDF, a version and SHA-256 digest in `--resume-ref` or `--cover-letter-ref`. Keep these identifiers local. The command does not contain the URL or a file path. The assistant checks the index and file content before opening the browser. Reopen Prepare application if a version has changed.
+
+Check the employer, role and saved destination before typing OPEN. You can paste a verified HTTPS link at the prompt instead, or press Enter to cancel. On the correct page, press Enter to scan. Check required fields without proposals and any manual fields. If the upload field is missing or ambiguous, check the form manually or scan again on the next page. Only FILL enters reviewed values and selected files. Check the site's upload status separately. No submission or timeline event follows automatically.
+
+## Answer memory and multi-page forms
+
+Run `uv run python -m backend.app.apply --memory-report` from the project root for counts by scope, review status and conflicts. It reads the local profile without showing questions, values or URLs. Counts describe stored records, not eligibility for a particular form.
+
+For a verified US job, check **This job is in the United States** in Prepare application or pass `--country US`. The default leaves US-scoped answers out. Never choose a jurisdiction from the applicant's residence or a site's language. A future sponsorship answer does not resolve a question about now **or** the future.
+
+The assistant matches normalized whole questions and a short list of equivalent wordings. It checks confirmation, source, scope and dates before reuse. Conflicts, expired answers, blank values and unavailable choices stay unresolved. Boolean values map to Yes and No. Verify the local preview, including the basis of every answer, before entering FILL.
+
+When entering a confirmed answer by field number, choose the narrowest applicable scope.
+
+| Choice | Reuse |
+| --- | --- |
+| Enter | This field only |
+| SESSION | In memory on this HTTPS host and port during this run. Use one application per run and exit before changing employer or requisition. |
+| SITE | Saved locally for the exact form URL. Avoid URLs with session tokens. |
+| US | Saved locally for confirmed US job sessions only. Available with the US setting enabled. |
+| GLOBAL | Saved locally for equivalent questions across employers. Avoid for role-specific commitments. |
+
+Check every page manually before proceeding. Named native radio groups need a legend or a labelled radio group, distinct visible options and no previous selection. Single-choice ARIA menus require a labelled non-submit trigger, a linked listbox and unambiguous option text. For menus mounted on demand, open the menu yourself and rescan with the options visible. Unsupported or ambiguous controls, consent, identity verification and signatures remain manual. Do not assume the required-field summary covers skipped controls.
+
+Each scan is read-only on the site. FILL verifies the selected fields before entering values and reads back the results. If the form changes, check for partial changes and rescan. A successfully filled PDF is removed from later proposals for this run. Verify server acceptance separately. Navigate to the next step yourself and press Enter in the terminal for a fresh preview. The assistant never clicks Next or Submit.
+
 ## Attachment preflight
 
-When either PDF flag is present, add `--job-id <job-id>` to the application assistant command. Use the DoorKnock job ID with the exact selected PDF path. Both the job index and version manifest must identify the job, document type and published version. Legacy or external documents require manual verification. The assistant rechecks the PDF before filling and sends only the verified bytes to the file field. If the form URL differs from the stored destination, independently confirm the employer and requisition before entering the job ID. A mismatch or a changed document requires a new review.
+When either PDF flag is present, add `--job-id <job-id>` to the application assistant command. Use the DoorKnock job ID with the exact selected PDF path or verified version reference. Both the job index and version manifest must identify the job, document type and published version. Legacy or external documents require manual verification. The assistant rechecks the PDF before filling and sends only the verified bytes to the file field. If the form URL differs from the stored destination, independently confirm the employer and requisition before entering the job ID. A mismatch or a changed document requires a new review.
 
 The browser assistant never records a submission. After confirmation of a real submission, use Update progress to choose the submitted versions. Unknown, external or unlisted, and not submitted are distinct choices. Never default to the latest version.
 

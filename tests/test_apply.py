@@ -153,3 +153,64 @@ def test_local_form(tmp_path, published):
         assert page.evaluate("document.querySelector('[type=file]').files[0].size") == path.stat().st_size
         assert not page.evaluate("window.sent")
         browser.close()
+
+
+def test_prepare_from_verified_options(client, tmp_path, published, monkeypatch):
+    from argparse import Namespace
+    from app.database import get_db, init_db
+    from app.services import submission
+
+    monkeypatch.setenv("DOORKNOCK_DB_PATH", str(tmp_path / "local.db"))
+    monkeypatch.setattr(submission, "APPLICATIONS_DIR", tmp_path)
+    init_db()
+    with get_db() as conn:
+        conn.execute("""INSERT INTO jobs(id,title,company,job_url,application_url) VALUES
+            ('demo','Role','Example','https://example.invalid/post','https://example.invalid/form')""")
+        conn.execute("INSERT INTO applications(id,job_id) VALUES ('app','demo')")
+        conn.commit()
+    doc, = client.get("/api/jobs/demo/submission-options").json()["resume"]
+    ref = doc['version'] + ':' + doc['sha256']
+    args = Namespace(job_id='demo', url=None, resume_ref=ref, cover_letter_ref=None, resume=None, cover_letter=None)
+    monkeypatch.setattr("builtins.input", lambda _: "OPEN")
+    assert apply.prepare_session(args)
+    assert args.url == "https://example.invalid/form"
+    assert args.documents["resume"].path == published
+    assert args.documents["resume"].read_verified(tmp_path) == published.read_bytes()
+    with pytest.raises(ValueError):
+        submission.selected_publication("demo", "cover_letter", ref)
+    with pytest.raises(ValueError):
+        submission.selected_publication("other", "resume", ref)
+    args.resume_ref = 'v001:' + '0' * 64
+    with pytest.raises(ValueError, match="Document changed"):
+        apply.prepare_session(args)
+    assert not client.get("/api/jobs/demo").json()["timeline"]
+    assert client.get("/api/jobs/demo").json()["application"]["current_stage"] == "saved"
+
+
+def test_preparation_cancels_before_browser_and_rejects_duplicate_flags(monkeypatch):
+    from app import crud
+    monkeypatch.setattr(crud, "get_job_by_id", lambda job_id: dict(
+        id=job_id, company="Example", title="Role", job_url="https://example.invalid"))
+    monkeypatch.setattr(apply, "sync_playwright", lambda: pytest.fail("Unexpected browser launch"))
+    monkeypatch.setattr("builtins.input", lambda _: "")
+    monkeypatch.setattr("sys.argv", ["apply", "--job-id", "demo", "--channel", "msedge"])
+    apply.main()
+    monkeypatch.setattr("sys.argv", ["apply", "--job-id", "demo", "--resume", "a.pdf", "--resume-ref", "v001:abc"])
+    with pytest.raises(SystemExit) as err:
+        apply.main()
+    assert err.value.code == 2
+
+
+@pytest.mark.parametrize("url", ["http://example.invalid", "https://user@example.invalid",
+                                 "https://example.invalid:bogus/", "https://example.invalid:65536/",
+                                 "https://[invalid", "https://example.invalid/a\nmore", "file:///test"])
+def test_prepare_rejects_invalid_destinations(url):
+    assert not apply.valid_destination(url)
+
+
+def test_prepared_attachments_require_unambiguous_fields(capsys):
+    rows = [dict(kind="file", label=label) for label in ("Resume", "Upload resume", "Cover Letter")]
+    assert apply.match_attachments(rows, {"resume": "r", "cover_letter": "c"}) == {2: "c"}
+    assert "No unique" in capsys.readouterr().out
+    assert not apply.match_attachments([], {"resume": "r"})
+    assert apply.match_attachments(rows[1:], {"resume": "r"}) == {0: "r"}

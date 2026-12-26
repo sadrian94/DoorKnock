@@ -2,111 +2,30 @@
 import argparse
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
-import hashlib
 import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
-import uuid
 
-import yaml
 from playwright.sync_api import sync_playwright
-from .services.submission import publication
+from .services import form_choices
+from .services.answer_memory import (
+    BLOCK, DECISION, DIRECT, concept, current, direct, memory_report, normalize, parse_profile,
+    remember, resolve_option,
+)
+from .services.submission import publication, selected_publication
 
 from .config import APPLICATIONS_DIR, BASE_DIR, WORKSPACE_DIR
 
 PROFILE = WORKSPACE_DIR / "profile.yaml"
 RULES = BASE_DIR / "docs" / "apply.md"
-DIRECT = {
-    "full name": "full_name", "email": "email", "email address": "email",
-    "phone": "phone", "phone number": "phone", "linkedin url": "linkedin_url",
-    "linkedin profile": "linkedin_url", "github url": "github_url",
-    "portfolio": "portfolio_url", "city": "address.city", "zip code": "address.postal_code",
-    "first name": "legal_first_name", "last name": "legal_last_name",
-}
-BLOCK = re.compile(
-    r"password|signature|consent|certify|agree|attest|captcha|verification code|"
-    r"social security|ssn|passport|birth|gender|disability|veteran|ethnic|race\b|"
-    r"sexual orientation|religion|government id|background check", re.I)
-DECISION = re.compile(
-    r"sponsor|visa|authoriz|citizen|salary|compensation|relocat|travel|available|"
-    r"start date|notice period|criminal|convict|willing|clearance|eligible|legally", re.I)
-
-
-def normalize(s):
-    return " ".join(s.strip(" *:?\n").casefold().split())
-
-
-def current(entry, url):
-    try:
-        return (entry.get("status") == "confirmed"
-                and entry.get("type", "confirmed") in ("confirmed", "preference", "contextual")
-                and entry.get("scope") in ("global", url)
-                and entry.get("value") is not None and bool(entry.get("source"))
-                and date.fromisoformat(str(entry["confirmed_on"])) <= date.today()
-                and (not entry.get("valid_until")
-                     or date.fromisoformat(str(entry["valid_until"])) >= date.today()))
-    except (KeyError, ValueError):
-        return False
-
-
-def remember(path, question, value, scope, expires=None):
-    if BLOCK.search(question) or not value.strip() or not normalize(question):
-        raise ValueError("Cannot retain this answer")
-    if expires and date.fromisoformat(expires) < date.today():
-        raise ValueError("Expired answer")
-    raw = path.read_bytes()
-    profile = yaml.safe_load(raw)
-    answers = profile.setdefault("application_answers", {})
-    matches = [key for key, entry in answers.items() if entry.get("scope") == scope
-               and normalize(entry["question"]) == normalize(question)]
-    if len(matches) > 1:
-        raise ValueError("Conflicting saved entries. Resolve them before updating.")
-    key = matches[0] if matches else hashlib.sha256(json.dumps([scope, normalize(question)]).encode()).hexdigest()[:20]
-    prior = answers.get(key, {})
-    answer_type = "contextual" if scope != "global" else (
-        "preference" if prior.get("type") == "preference" else "confirmed")
-    answers[key] = dict(prior, question=question, value=value, scope=scope, source="user",
-                        status="confirmed", confirmed_on=date.today().isoformat(),
-                        valid_until=expires or None, type=answer_type)
-    backup = path.parent / "_archive" / "backups"
-    backup.mkdir(parents=True, exist_ok=True)
-    token = uuid.uuid4().hex
-    (backup / f"profile-{datetime.now():%Y%m%d}-{token}.bak").write_bytes(raw)
-    temp = path.with_suffix(f".{token}.tmp")
-    try:
-        temp.write_text(yaml.safe_dump(profile, sort_keys=False, allow_unicode=True), encoding="utf8")
-        if yaml.safe_load(temp.read_bytes()) != profile or path.read_bytes() != raw:
-            raise ValueError("Profile changed, reload before saving")
-        temp.replace(path)
-    finally:
-        temp.unlink(missing_ok=True)
-
-
-def direct(profile, label, url):
-    q = normalize(label)
-    key = DIRECT.get(q, "")
-    value = profile
-    for part in key.split("."):
-        value = value.get(part) if isinstance(value, dict) else None
-    entries = profile.get("application_answers", {})
-    matches = [(k, a) for k, a in entries.items()
-               if (k == key or normalize(a["question"]) == q) and current(a, url)]
-    scoped = [(k, a) for k, a in matches if a["scope"] == url]
-    choices = {str(a["value"]): k for k, a in scoped or matches}
-    if value:
-        choices[str(value)] = key
-    if len(choices) == 1:
-        v, source = next(iter(choices.items()))
-        return {"level": "L1", "value": v, "basis": source}
-    return {"level": "L4", "value": "", "basis": "conflict" if choices else "unknown"}
 
 
 def draft(rows, context, client):
     eligible = {str(i): r for i, r in enumerate(rows)
                 if r["basis"] == "unknown" and r["kind"] in ("text", "textarea", "select-one", "number")
-                and not DECISION.search(r["label"]) and normalize(r["label"]) not in DIRECT}
+                and not BLOCK.search(r["label"]) and not DECISION.search(r["label"])
+                and normalize(r["label"]) not in DIRECT}
     if not eligible:
         return
     system = RULES.read_text(encoding="utf8") + """
@@ -132,29 +51,48 @@ DETAILS = r"""e => ({
   e.placeholder || e.name || '').trim(),
  kind: e.type, name:e.name, required:e.required || e.getAttribute('aria-required')==='true',
  options:e.options ? [...e.options].map(o=>o.label) : [],
+ optionState:e.options ? [...e.options].map(o=>[o.value, o.matches(':disabled') || o.hidden]) : [],
  limit:e.maxLength, filled:e.type==='file' ? !!e.files.length :
   e.tagName==='SELECT' ? !!e.value : !!e.value.trim()
 })"""
 
 
-def scan(page, profile):
+def scan(page, profile, *, country=None, session_answers=None):
     rows, controls = [], []
-    for control in page.locator("input,textarea,select").all():
-        d = control.evaluate(DETAILS)
-        if d["kind"] in ("hidden", "submit", "button", "reset", "image"):
-            continue
-        if d["kind"] != "file" and not control.is_visible():
-            continue
+    url = page.url
+    for control in page.locator("input,textarea,select," + form_choices.TRIGGERS).element_handles():
+        choice = control.evaluate("""e => e.type === 'radio' || e.tagName === 'BUTTON' ||
+                                     (e.tagName === 'INPUT' && e.getAttribute('role') === 'combobox')""")
+        if choice:
+            d = form_choices.inspect(control)
+            if not d or not control.is_visible():
+                continue
+        else:
+            d = control.evaluate(DETAILS)
+            if d["kind"] in ("hidden", "submit", "button", "reset", "image"):
+                continue
+            if d["kind"] != "file" and not control.is_visible():
+                continue
         q = d["label"]
-        if (not q or BLOCK.search(q) or d["filled"] or not control.is_enabled()
-                or d["kind"] not in ("text", "email", "url", "tel", "number", "textarea",
-                                     "select-one", "file") or not control.is_editable()):
+        if (not q or BLOCK.search(q) or d["filled"] or not control.is_enabled() or
+                any(BLOCK.search(option) for option in d["options"]) or
+                (not choice and (d["kind"] not in ("text", "email", "url", "tel", "number", "textarea",
+                                                    "select-one", "file") or not control.is_editable()))):
             print("Manual / already set:", ascii(q))
             continue
-        answer = direct(profile, q, page.url) if d["kind"] != "file" else dict(
-            level="L4", value="", basis="attachment")
+        if d["kind"] == "file":
+            answer = dict(level="L4", value="", basis="attachment")
+        else:
+            answer = direct(profile, q, url, country)
+            temporary = (session_answers or {}).get((urlsplit(url).netloc, concept(q)))
+            if temporary:
+                answer = dict(level="L1", value=temporary, basis="session")
+            if choice or d["kind"] == "select-one":
+                answer = resolve_option(answer, d["options"])
         rows.append({**d, **answer})
         controls.append(control)
+    if page.url != url:
+        raise ValueError("Page changed during scan")
     return rows, controls
 
 
@@ -167,6 +105,9 @@ def fill(page, url, rows, controls, attachments, *, root=APPLICATIONS_DIR):
         row, c = rows[i], controls[i]
         if page.url != url or not c.is_enabled():
             raise ValueError("Page changed")
+        if row["kind"] in ("radio", "listbox"):
+            form_choices.verify(c, row, before)
+            return
         details = c.evaluate(DETAILS)
         if any(row[k] != v for k, v in details.items() if before or k != "filled"):
             raise ValueError("Form changed, rescan")
@@ -188,8 +129,10 @@ def fill(page, url, rows, controls, attachments, *, root=APPLICATIONS_DIR):
             attachments[i].read_verified(root)
         if r["kind"] == "file" and i not in attachments:
             raise ValueError("Missing approved PDF")
-        if r["kind"] == "select-one" and r["options"].count(r["value"]) != 1:
+        if r["kind"] in ("select-one", "radio", "listbox") and r["options"].count(r["value"]) != 1:
             raise ValueError(f"Choose an exact option for {i}")
+        if r["kind"] == "select-one" and r["optionState"][r["options"].index(r["value"])][1]:
+            raise ValueError(f"Option unavailable for {i}")
     for i in selected:
         verify(i, True)
         if i in attachments:
@@ -198,6 +141,8 @@ def fill(page, url, rows, controls, attachments, *, root=APPLICATIONS_DIR):
             verify(i, True)
             controls[i].set_input_files({"name": attachment.path.name, "mimeType": "application/pdf",
                                          "buffer": content})
+        elif rows[i]["kind"] in ("radio", "listbox"):
+            form_choices.choose(page, url, controls[i], rows[i])
         elif rows[i]["options"]:
             controls[i].select_option(label=rows[i]["value"])
         else:
@@ -208,26 +153,36 @@ def fill(page, url, rows, controls, attachments, *, root=APPLICATIONS_DIR):
     return len(selected)
 
 
-def session(page, args):
-    profile = yaml.safe_load(PROFILE.read_bytes())
-    url = page.url
-    if urlsplit(url).scheme != "https":
-        raise ValueError("Expected HTTPS form")
-    rows, controls = scan(page, profile)
-    attachments = {}
+def match_attachments(rows, documents):
+    matches = {kind: [] for kind in documents}
     for i, row in enumerate(rows):
         if row["kind"] != "file":
             continue
         label = normalize(row["label"]).replace("_", " ")
         if label in ("cover letter", "cover letter upload", "upload cover letter"):
-            kind = "cover-letter"
+            kind = "cover_letter"
         elif label in ("resume", "résumé", "cv", "resume/cv", "upload resume", "resume upload"):
             kind = "resume"
         else:
             continue
-        path = getattr(args, kind.replace("-", "_"))
-        if path:
-            attachments[i] = pdf(path, APPLICATIONS_DIR, kind, args.job_id)
+        if kind in matches:
+            matches[kind].append(i)
+    attachments = {}
+    for kind, indices in matches.items():
+        if len(indices) == 1:
+            attachments[indices[0]] = documents[kind]
+        else:
+            print("No unique empty upload field for", kind, "on this page. Check manually or rescan the next step.")
+    return attachments
+
+
+def session(page, args):
+    profile = parse_profile(PROFILE.read_bytes())
+    url = page.url
+    if not valid_destination(url):
+        raise ValueError("Expected HTTPS form")
+    rows, controls = scan(page, profile, country=args.country, session_answers=args.session_answers)
+    attachments = match_attachments(rows, args.documents)
     if attachments:
         from .crud import get_job_by_id
         job = get_job_by_id(args.job_id)
@@ -247,13 +202,21 @@ def session(page, args):
             with ThreadPoolExecutor(1) as pool:
                 pool.submit(draft, rows, context, require_ai_client()).result()
     while True:
-        print("Review", ascii(url))
+        print("Review", ascii(url), "| Job country:", args.country or "unspecified")
+        print("Reused answers:", sum(row["level"] == "L1" for row in rows),
+              "| Check unsupported controls and any closed dynamic menus manually.")
+        missing = [i for i, row in enumerate(rows) if row["required"] and not row["value"] and i not in attachments]
+        print("Proposed PDFs:", len(attachments), "| Required fields without proposals:", missing,
+              "| Check manual fields separately.")
         for i, row in enumerate(rows):
             print(i, "*" if row["required"] else "-", ascii(row["label"]), row["level"],
                   ascii(str(attachments[i].path if i in attachments else row["value"])), ascii(row["basis"]), ascii(row["options"]))
         command = input("Field number to edit, FILL to enter displayed values (site may autosave), or Enter to skip: ")
         if command == "FILL":
             print(fill(page, url, rows, controls, attachments), "fields verified. No submit click.")
+            for doc in attachments.values():
+                args.documents.pop(doc.kind, None)
+            print("Check the site before moving to the next step yourself. Press Enter there to rescan.")
             return
         if not command:
             return
@@ -265,28 +228,97 @@ def session(page, args):
             attachments.pop(i, None)
             continue
         value = input("Exact answer or blank to skip: ")
+        if value and r["kind"] in ("radio", "select-one", "listbox") and r["options"].count(value) != 1:
+            print("Choose one exact option. Nothing saved.")
+            continue
         r.update(value=value, level="L4", basis="manual")
         if value:
-            save = input("Remember confirmed answer? SITE / GLOBAL / Enter for one use: ")
-            if save in ("SITE", "GLOBAL"):
-                remember(PROFILE, r["label"], value, url if save == "SITE" else "global",
+            scopes = {"SITE": url, "GLOBAL": "global"}
+            if args.country == "US":
+                scopes["US"] = "US"
+            save = input("Remember confirmed answer? SESSION / " + " / ".join(scopes) + " / Enter for one use: ")
+            temporary_key = (urlsplit(url).netloc, concept(r["label"]))
+            if save == "SESSION":
+                args.session_answers[temporary_key] = value
+            elif save in scopes:
+                remember(PROFILE, r["label"], value, scopes[save],
                          input("Valid through YYYY-MM-DD or blank: "))
+                args.session_answers.pop(temporary_key, None)
+
+
+def valid_destination(url):
+    try:
+        parsed = urlsplit(url)
+        # urlsplit validates port syntax and range only when the property is read.
+        _ = parsed.port
+        return bool(parsed.scheme == "https" and parsed.hostname and parsed.username is None
+                    and not re.search(r"[\s\\\x00-\x1f\x7f]", url))
+    except ValueError:
+        return False
+
+
+def prepare_session(args):
+    """Validate selections before opening a browser. Never put a saved URL in shell syntax."""
+    from .crud import get_job_by_id
+
+    job = get_job_by_id(args.job_id) if args.job_id else None
+    if args.job_id and not job:
+        raise ValueError("Unknown job")
+    args.documents = {}
+    for kind in ("resume", "cover_letter"):
+        ref = getattr(args, kind + "_ref")
+        path = getattr(args, kind)
+        if ref is not None or path:
+            if not job:
+                raise ValueError("Attachments require --job-id for the selected DoorKnock job")
+            args.documents[kind] = (selected_publication(args.job_id, kind, ref) if ref is not None else
+                                    pdf(path, APPLICATIONS_DIR, kind, args.job_id))
+    if args.url is None:
+        if not job:
+            raise ValueError("Provide an HTTPS application URL or --job-id")
+        print("Confirm target:", ascii(job["company"]), ascii(job["title"]), ascii(job["id"]))
+        for kind, doc in args.documents.items():
+            print(kind, doc.version, ascii(doc.path.name))
+        saved = job.get("application_url") or job.get("job_url") or ""
+        if valid_destination(saved):
+            print("Saved destination:", ascii(saved))
+            answer = input("Type OPEN to visit this URL, paste a verified HTTPS URL, or Enter to cancel: ")
+            args.url = saved if answer == "OPEN" else answer.strip()
+        else:
+            args.url = input("Paste a verified HTTPS application URL or Enter to cancel: ").strip()
+        if not args.url:
+            return False
+    if not valid_destination(args.url):
+        raise ValueError("Provide an HTTPS application URL without credentials")
+    return True
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("url")
+    parser.add_argument("url", nargs="?", help="HTTPS form URL. Omit to review the saved job destination.")
     parser.add_argument("--job-id", help="DoorKnock job ID required for attachments")
-    parser.add_argument("--resume", type=Path)
-    parser.add_argument("--cover-letter", type=Path)
+    parser.add_argument("--country", choices=["US"], help="Confirmed job jurisdiction for scoped answer reuse")
+    parser.add_argument("--memory-report", action="store_true", help="Local answer counts only, without opening a browser")
+    for flag in ("--resume", "--cover-letter"):
+        group = parser.add_mutually_exclusive_group()
+        group.add_argument(flag, type=Path)
+        group.add_argument(flag + "-ref", metavar="VERSION:SHA256", help="Verified selection from Prepare application")
     parser.add_argument("--context", type=Path, help="Approved plain text excerpts for AI drafting")
     parser.add_argument("--channel", default="chrome", choices=["chrome", "msedge"])
     args = parser.parse_args()
-    if (args.resume or args.cover_letter) and not args.job_id:
-        parser.error("Attachments require --job-id for the selected DoorKnock job")
-    parsed = urlsplit(args.url)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username:
-        parser.error("Provide an HTTPS application URL")
+    if args.memory_report:
+        try:
+            report = memory_report(parse_profile(PROFILE.read_bytes()))
+        except (ValueError, OSError):
+            parser.error("Unable to read the local profile. Check the file and its YAML structure.")
+        print(json.dumps(report, indent=2))
+        return
+    args.session_answers = {}
+    try:
+        if not prepare_session(args):
+            return
+    except ValueError as exc:
+        parser.error(str(exc))
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel, headless=False)
         page = browser.new_page()

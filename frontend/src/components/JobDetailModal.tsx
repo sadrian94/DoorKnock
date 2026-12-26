@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Building2,
   Check,
   Clock,
@@ -22,6 +23,7 @@ import { JobDocumentTab } from './job-detail/JobDocumentTab';
 import { JobJdTab } from './job-detail/JobJdTab';
 import { JobReconTab } from './job-detail/JobReconTab';
 import { JobTimelineTab } from './job-detail/JobTimelineTab';
+import { PrepareApplication } from './job-detail/PrepareApplication';
 
 interface JobDetailModalProps {
   job: Job | null;
@@ -39,6 +41,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
   onCadenceUpdate,
 }) => {
   const [activeTab, setActiveTab] = useState<'jd' | 'recon' | 'contacts' | 'resume' | 'cover_letter' | 'timeline'>('jd');
+  const [preparing, setPreparing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<boolean>(false);
   const [copiedJobIdentifier, setCopiedJobIdentifier] = useState<string | null>(null);
   const [jobOverride, setJobOverride] = useState<{ base: Job | null; value: Job | null } | null>(null);
@@ -258,16 +261,23 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ui-overlay/75 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-ui-panel border border-ui-line rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className={`bg-ui-panel border border-ui-line rounded-2xl w-full ${preparing ? 'max-w-3xl' : 'max-w-6xl'} max-h-[92vh] flex flex-col shadow-2xl overflow-hidden`}>
         {/* Modal Header */}
-        <div className="p-6 border-b border-ui-line-soft bg-ui-page/80 flex items-start justify-between gap-4">
+        <div className={`p-4 sm:p-6 border-b border-ui-line-soft bg-ui-page/80 flex items-start justify-between gap-4 overflow-y-auto ${preparing ? 'shrink-0 max-h-[32vh]' : ''}`}>
           {isLoading || !job ? (
             <div className="animate-pulse space-y-2 w-full">
               <div className="h-6 bg-ui-raised rounded w-1/3"></div>
               <div className="h-4 bg-ui-raised rounded w-1/4"></div>
             </div>
+          ) : preparing ? (
+            <div className="min-w-0 break-words">
+              <button type="button" onClick={() => setPreparing(false)} className="flex items-center gap-1.5 text-xs font-semibold text-ui-ink-amber-400">
+                <ArrowLeft size={14} /> Back to job
+              </button>
+              <h2 className="mt-2 text-lg font-bold text-ui-heading">{job.title} · {job.company}</h2>
+            </div>
           ) : (
-            <div className="w-full">
+            <div className="min-w-0 w-full break-words">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-ui-body flex items-center gap-1.5">
@@ -322,6 +332,10 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
                     {job.salary_max ? ` - $${job.salary_max.toLocaleString()}` : ''}/{job.salary_interval || 'yr'}
                   </span>
                 )}
+                <button type="button" onClick={() => { setConfirmDelete(false); setPreparing(true); }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-ui-line-amber-500/50 bg-ui-fill-amber-500/15 px-2.5 py-1 font-semibold text-ui-ink-amber-300 hover:bg-ui-fill-amber-500/25">
+                  <FileCheck className="h-3.5 w-3.5" /> Prepare application
+                </button>
                 {job.job_url && (
                   <a
                     href={job.job_url}
@@ -363,6 +377,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
 
           <button
             onClick={onClose}
+            aria-label="Close job details"
             className="text-ui-muted hover:text-ui-heading p-1.5 rounded-lg hover:bg-ui-raised transition"
           >
             <X className="h-5 w-5" />
@@ -370,7 +385,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
         </div>
 
         {/* Navigation Tabs - Modern Segmented Control (Zero Horizontal Scroll) */}
-        <div className="px-6 py-2.5 border-b border-ui-line-soft bg-ui-page/70 shrink-0">
+        <div hidden={preparing} className="px-6 py-2.5 border-b border-ui-line-soft bg-ui-page/70 shrink-0">
           <nav className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 p-1 bg-ui-panel/90 border border-ui-line-soft/90 rounded-xl" aria-label="Job details tabs">
             {/* 1. Job Brief */}
             <button
@@ -498,7 +513,10 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto flex-1">
+        {preparing && activeJob && !isLoading && <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+          <PrepareApplication key={activeJob.id} job={activeJob} onTimeline={() => { setActiveTab('timeline'); setPreparing(false); }} />
+        </div>}
+        <div hidden={preparing} className="p-6 overflow-y-auto flex-1">
           {(activeTab === 'jd' || activeTab === 'timeline') && activeJob && <NextActionPanel key={activeJob.id} action={activeJob.next_action || {
             application_id: activeJob.application?.id || '', job_id: activeJob.id,
             title: activeJob.title, company: activeJob.company, kind: 'closed',
@@ -565,7 +583,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
             />
           ) : (
             <JobTimelineTab
-              key={activeJob.id}
+              key={`timeline-${activeJob.id}`}
               activeJob={activeJob}
               onJobUpdated={handleJobUpdated}
             />
@@ -573,7 +591,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 border-t border-ui-line-soft bg-ui-page/60 flex items-center justify-between">
+        {!preparing && <div className="p-4 border-t border-ui-line-soft bg-ui-page/60 flex items-center justify-between">
           <div>
             {job && onDeleteJob && (
               confirmDelete ? (
@@ -611,7 +629,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
           >
             Close
           </button>
-        </div>
+        </div>}
       </div>
     </div>
   );
