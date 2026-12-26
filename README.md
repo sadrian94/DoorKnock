@@ -117,6 +117,8 @@ The `doorknock-*` skills are discovered by compatible agents from `.agents/skill
 
 ## Working on DoorKnock
 
+See the [development log](docs/development-log.md) for completed work and verification, and the [roadmap](docs/roadmap.md) for priorities, open decisions and acceptance criteria.
+
 The stack is **FastAPI · SQLite · React · TypeScript · Tailwind · Typst**. Keep contributions candidate-agnostic and use fictional fixtures. Read [AGENTS.md](AGENTS.md) before changing the system or handling application records.
 
 Run the full backend suite, including the candidate-data leak guard:

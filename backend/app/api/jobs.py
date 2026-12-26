@@ -1,16 +1,48 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict
 from typing import List, Optional, Dict, Any
 from ..clock import utc_now
 import asyncio
 import json
 from .. import crud
 from ..database import get_db
+from ..config import CORS_ORIGINS
+from ..services.posting_facts import PostingFacts, PostingInput, read_facts
 from ..ai.provider import require_ai_client
 from ..ai.analyzer import analyze_job_posting
 from ..ai.recon import recon_company_and_department
 from ..ai.knock import generate_outreach_for_contact
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
+
+
+class PostingUpdate(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    previous: PostingFacts
+    facts: PostingInput
+
+
+@router.put("/{job_id}/posting-facts")
+def update_posting_facts(job_id: str, payload: PostingUpdate, request: Request):
+    if (not request.client or request.client.host not in ('127.0.0.1', '::1')
+            or request.headers.get('host') not in {origin.split('://')[1] for origin in CORS_ORIGINS}
+            or request.headers.get('origin') not in CORS_ORIGINS
+            or request.headers.get('x-doorknock-action') != 'posting-facts'):
+        raise HTTPException(403, "Use the local dashboard.")
+    with get_db() as conn:
+        conn.execute('BEGIN IMMEDIATE')
+        row = conn.execute('SELECT posting_facts FROM jobs WHERE id=?', (job_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Job not found.")
+        try:
+            existing = read_facts(row['posting_facts'], strict=True)
+        except ValueError:
+            raise HTTPException(409, "Stored posting details could not be read. No changes saved.") from None
+        if existing != payload.previous.model_dump(exclude_none=True):
+            raise HTTPException(409, "Posting details changed. Refresh the dashboard.")
+        conn.execute('UPDATE jobs SET posting_facts=? WHERE id=?', (payload.facts.stored(), job_id))
+        conn.commit()
+    return {"ok": True}
 
 @router.get("/saved")
 def list_saved_jobs(search: Optional[str] = Query(None), limit: int = 100, offset: int = 0):
@@ -123,8 +155,9 @@ async def rematch_job(job_id: str):
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    raw_text = job.get("job_description") or job.get("job_brief") or ""
-    if not raw_text or len(raw_text.strip()) < 30:
+    raw_text = next((text for text in (job.get("job_description"), job.get("job_brief"))
+                     if text and len(text.strip()) >= 30), None)
+    if not raw_text:
         raise HTTPException(status_code=400, detail="Job description text is too short to analyze.")
 
     try:

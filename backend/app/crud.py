@@ -6,6 +6,7 @@ from typing import List, Dict, Any, Optional
 from .database import get_db
 from .services import cadence, submission
 from .services.analytics import application_analytics
+from .services.shortlist import daily_shortlist
 
 KANBAN_STAGES = [
     "saved",
@@ -79,6 +80,8 @@ def get_job_by_id(job_id: str) -> Optional[Dict[str, Any]]:
             )
             timeline = timeline_cursor.fetchall()
             job["timeline"] = [dict(t) for t in timeline if cadence.visible_event(t)]
+            if not (job["application"]["applied_date"] or "").strip():
+                job["application"]["applied_date"] = cadence.submission_dates(job["timeline"]).get(app_row["id"])
             for event in job["timeline"]:
                 if event["event_type"] == "application_submitted" or event["to_stage"] == "applied":
                     event["submission"] = cadence._metadata(event).get("_submission")
@@ -121,8 +124,11 @@ def get_kanban_board() -> Dict[str, Any]:
         rows = cursor.fetchall()
         total = len(rows)
         actions = {item['application_id']: item for item in cadence.schedules(conn)}
+        backfills = cadence.submission_dates_for_missing(conn)
         for row in rows:
             card = dict(row)
+            if not (card["applied_date"] or "").strip():
+                card["applied_date"] = backfills.get(card["application_id"])
             card['next_action'] = actions.get(card['application_id'])
             stage = card.get("current_stage")
             if stage in stages:
@@ -150,8 +156,12 @@ def get_dashboard_summary() -> Dict[str, Any]:
                FROM applications a JOIN jobs j ON j.id = a.job_id"""
         ).fetchall()
         stage_counts = {stage: 0 for stage in KANBAN_STAGES}
+        backfills = cadence.submission_dates_for_missing(conn)
+        applications = [dict(row) for row in applications]
         submitted = 0
         for application in applications:
+            if not (application["applied_date"] or "").strip():
+                application["applied_date"] = backfills.get(application["id"])
             stage = application["current_stage"]
             if stage in stage_counts:
                 stage_counts[stage] += 1
@@ -166,6 +176,7 @@ def get_dashboard_summary() -> Dict[str, Any]:
             if week_start in weeks:
                 weeks[week_start] += 1
         analytics = application_analytics(conn, applications, today)
+        shortlist = daily_shortlist(conn)
 
     attention_items = cadence.attention()
 
@@ -178,6 +189,7 @@ def get_dashboard_summary() -> Dict[str, Any]:
         "status_checks_due": sum(item['kind'] == 'status_check' for item in attention_items),
         "stage_counts": stage_counts,
         "analytics": analytics,
+        "shortlist": shortlist,
         "weekly_applications": [
             {"week_start": week, "count": count} for week, count in weeks.items()
         ],
@@ -262,7 +274,10 @@ def _transition_application_stage(conn, application_id, to_stage, outcome=None, 
 
         metadata = None
         if to_stage == "applied" and from_stage != "applied":
-            metadata = json.dumps({"_submission": submission.snapshot(conn, application_id, {})})
+            metadata = json.dumps({"_recorded_day": today.isoformat(),
+                                   "_submission": submission.snapshot(conn, application_id, {})})
+        elif to_stage == "closed" and outcome and clean_outcome:
+            metadata = json.dumps({"outcome": clean_outcome})
         conn.execute("""
             INSERT INTO timeline_events (id, application_id, event_type, from_stage, to_stage, title, description, occurred_at, metadata)
             VALUES (?, ?, 'stage_change', ?, ?, ?, ?, ?, ?)

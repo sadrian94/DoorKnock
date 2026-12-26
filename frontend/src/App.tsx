@@ -222,7 +222,13 @@ export const App: React.FC = () => {
           job={selectedJob}
           onClose={() => setSelectedJob(null)}
           onDeleteJob={handleDeleteJob}
-          onCadenceUpdate={(updated) => { setSelectedJob(updated); void fetchSavedJobs(); void fetchKanban(); void fetchDashboard(); }}
+          onCadenceUpdate={(updated) => {
+            // A long-running rematch may finish after this dialog closed or switched jobs.
+            setSelectedJob(current => current?.id === updated.id ? updated : current);
+            void fetchSavedJobs();
+            void fetchKanban();
+            void fetchDashboard();
+          }}
           isLoading={isLoadingDetail}
         />
       )}

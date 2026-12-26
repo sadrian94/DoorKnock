@@ -140,7 +140,53 @@ export interface ApplicationCohort {
   median_days_to_interview: number | null;
 }
 
+export interface OutcomeWindow {
+  applications: number;
+  first_date: string | null;
+  last_date: string | null;
+  pending: number;
+  missing_dates: number;
+  interview: number;
+  completed: number;
+  reply: number;
+  rejection: number;
+  resumes: {
+    kind: 'published' | 'external' | 'none' | 'unknown';
+    fingerprint: string | null;
+    interviews: number;
+    jobs: { job_id: string; version: string | null; interview: boolean }[];
+  }[];
+}
+
+export interface PostingFacts {
+  published_on?: string;
+  verified_open_on?: string;
+  industry?: string;
+  minimum_usd?: number;
+  period?: 'hour' | 'year';
+}
+
+export interface SkillDemand {
+  postings: number;
+  covered: number;
+  skills: { key: string; label: string; job_ids: string[] }[];
+}
+
+export interface ShortlistRole {
+  facts?: PostingFacts;
+  imported_on?: string | null;
+  location?: string | null;
+  workplace?: string | null;
+  job_id: string;
+  title: string;
+  company: string;
+  fit: number | null;
+  issues: ('previous_submission' | 'check_history' | 'shared_link' | 'dealbreaker' | 'high_risk' | 'invalid_analysis' | 'check_link' | 'missing_fit')[];
+  missing: ('location' | 'pay')[];
+}
+
 export interface ApplicationAnalytics {
+  outcome_window?: OutcomeWindow;
   score_window?: {
     bands: Record<string, { applications: number; interviews: number }>;
     pending: number;
@@ -154,7 +200,7 @@ export interface ApplicationAnalytics {
   dated_records_with_unverified_milestones: number;
 }
 
-export type ApplicationMilestone = 'interview' | 'completed' | 'offer';
+export type ApplicationMilestone = 'interview' | 'completed' | 'offer' | 'reply' | 'rejection';
 
 export interface ApplicationAnalyticsRecord {
   job_id: string;
@@ -165,6 +211,7 @@ export interface ApplicationAnalyticsRecord {
 }
 
 export interface DashboardSummary {
+  shortlist?: { ranked: ShortlistRole[]; review: ShortlistRole[]; demand?: SkillDemand };
   saved_jobs: number;
   submitted: number;
   active: number;

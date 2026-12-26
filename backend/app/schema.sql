@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     suitability_score REAL,
     suitability_reason TEXT,
     analysis_json TEXT, -- Full structured AI fit breakdown
+    posting_facts TEXT, -- Explicit posting dates, industry and comparable minimum pay
     company_recon_json TEXT, -- Structured company & department recon intelligence
     company_recon_status TEXT, -- pending, running, completed, failed; NULL for legacy jobs
     status TEXT NOT NULL DEFAULT 'saved', -- 'saved', 'ready', 'applied', 'in_progress', 'archived'

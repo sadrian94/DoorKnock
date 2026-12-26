@@ -220,6 +220,39 @@ def test_private_fields_are_neither_proposed_nor_retained(page, tmp_path):
             apply.remember(tmp_path / "unused.yaml", label, "sample", "global")
 
 
+def test_contact_fields_are_bound_to_the_applicant_section(page):
+    page.set_content("""<fieldset><legend>Applicant</legend><label>Email<input name="me"></label></fieldset>
+        <fieldset><legend>Professional reference</legend><label>Email<input name="other"></label>
+        <label>First name<input></label></fieldset>
+        <section aria-label="Emergency contact"><input aria-label="Phone"></section>
+        <input aria-label="Phone" name="reference2Phone">
+        <h2>References</h2><input aria-label="First name">""")
+    rows, controls = apply.scan(page, {'email': 'sample@example.invalid', 'legal_first_name': 'Test', 'phone': 'demo'})
+    assert [row['name'] for row in rows] == ['me']
+    assert apply.fill(page, page.url, rows, controls, {}) == 1
+    assert page.locator('input').evaluate_all('inputs => inputs.slice(1).every(e => !e.value)')
+
+
+@pytest.mark.parametrize("html", [
+    '<section><header><h2>References</h2></header><label>Email<input></label></section>',
+    '<p id="help">Emergency contact</p><label>Email<input aria-describedby="help"></label>',
+])
+def test_single_field_on_a_separate_reference_page_stays_manual(page, html):
+    page.set_content(html)
+    assert not apply.scan(page, {'email': 'sample@example.invalid'})[0]
+
+
+def test_ambiguous_or_reassigned_identity_stays_manual(page):
+    page.set_content('<input aria-label="Email"><input aria-label="Email address">')
+    assert not apply.scan(page, {'email': 'sample@example.invalid'})[0]
+    page.set_content('<fieldset><legend>Applicant</legend><label>Email<input></label></fieldset>')
+    rows, controls = apply.scan(page, {'email': 'sample@example.invalid'})
+    page.locator('legend').evaluate("el => el.textContent='Professional Reference'")
+    with pytest.raises(ValueError, match='section changed'):
+        apply.fill(page, page.url, rows, controls, {})
+    assert not page.locator('input').input_value()
+
+
 def test_session_memory_across_steps_never_writes_profile_or_advances(page, tmp_path, monkeypatch):
     path = tmp_path / "profile.yaml"
     path.write_text("application_answers: {}")

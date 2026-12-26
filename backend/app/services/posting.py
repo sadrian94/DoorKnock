@@ -12,6 +12,11 @@ def posting_key(url: str | None) -> str:
     return path + ("?" + "&".join(kept) if any(kept) else "") + ("#" + fragment if fragment else "")
 
 
+def posting_keys(job):
+    return {posting_key(value) for value in (job["job_url"], job["application_url"])
+            if value and valid_destination(value)}
+
+
 def valid_destination(url):
     try:
         parsed = urlsplit(url)

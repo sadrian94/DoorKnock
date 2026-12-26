@@ -179,7 +179,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
       }
       const data = await res.json();
       if (data.job) {
-        setCurrentJob(data.job);
+        handleJobUpdated(data.job);
       }
     } catch (err: any) {
       console.error('Rematch error:', err);

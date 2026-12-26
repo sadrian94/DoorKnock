@@ -35,6 +35,92 @@ def test_submission_does_not_guess_documents(client):
     assert event["submission"]["documents"] == {}
 
 
+@pytest.mark.parametrize('start,finish,kind', [
+    ('interview_scheduled', 'interview_completed', 'interview'),
+    ('assessment_assigned', 'assessment_submitted', 'assessment'),
+])
+def test_reply_preserves_confirmed_task_until_completion(client, start, finish, kind):
+    record(client, start, '2026-09-28T10:00:00Z', due_date='2026-10-02')
+    record(client, 'message_received', '2026-09-29T11:00:00Z')
+    action = schedule(client)
+    assert (action['kind'], action['due_date']) == (kind, '2026-10-02')
+    record(client, start, '2026-09-30T10:00:00Z', due_date='2026-10-05')
+    record(client, 'message_received', '2026-09-30T10:30:00Z')
+    assert schedule(client)['due_date'] == '2026-10-05'
+    record(client, finish)
+    assert schedule(client)['due_date'] is None
+
+
+@pytest.mark.parametrize('stage,expected', [('applied', 'status_check'), ('knocked', 'followup')])
+def test_only_explicit_stage_correction_supersedes_interview(client, stage, expected):
+    record(client, 'outreach_sent', '2026-09-26T10:00:00Z')
+    record(client, 'interview_scheduled', '2026-09-28T10:00:00Z', due_date='2026-10-02')
+    record(client, 'application_submitted', '2026-09-29T10:00:00Z')
+    assert schedule(client)['kind'] == 'interview'
+    record(client, 'stage_updated', to_stage=stage)
+    action = schedule(client)
+    assert (action['kind'], action['meaningful_date']) == (expected, '2026-10-01')
+
+
+@pytest.mark.parametrize('stage,missing_date', [('knocked', None), ('recruiter_screen', '  ')])
+def test_submission_with_progress_is_counted_without_moving_stage(client, stage, missing_date):
+    with get_db() as conn:
+        conn.execute("UPDATE applications SET current_stage='saved',applied_date=?", (missing_date,))
+        conn.commit()
+    if stage == 'knocked':
+        record(client, 'outreach_sent', '2026-08-04T10:00:00Z', contact_scope='cold')
+    else:
+        record(client, 'interview_scheduled', '2026-08-15T10:00:00Z', due_date='2026-08-20')
+    event = record(client, 'application_submitted', '2026-08-05T15:00:00Z', submitted_resume='external')
+    job = client.get('/api/jobs/job').json()
+    assert job['application']['current_stage'] == stage
+    assert job['application']['applied_date'] == '2026-08-05'
+    assert crud.get_kanban_board()['stages'][stage][0]['applied_date'] == '2026-08-05'
+    dashboard = crud.get_dashboard_summary()
+    assert dashboard['submitted'] == sum(w['count'] for w in dashboard['weekly_applications']) == 1
+    window = dashboard['analytics']['outcome_window']
+    assert window['resumes'][0]['kind'] == 'external'
+    assert window['interview'] == int(stage == 'recruiter_screen')
+    path = '/api/pipeline/applications/application/timeline/' + event['recorded_event_id']
+    assert client.delete(path).is_success
+    assert crud.get_dashboard_summary()['submitted'] == 0
+    assert client.post(path + '/restore').is_success
+    assert crud.get_dashboard_summary()['submitted'] == 1
+    assert client.get('/api/jobs/job').json()['application']['current_stage'] == stage
+
+
+def test_historical_offer_counts_without_reopening_closed_job(client):
+    record(client, 'stage_updated', to_stage='closed', outcome='withdrawn')
+    record(client, 'stage_updated', '2026-09-28T16:00:00Z', to_stage='offer')
+    assert schedule(client)['state'] == 'closed'
+    data = crud.get_dashboard_summary()['analytics']
+    assert data['records'][0]['milestones']['offer'] == '2026-09-28'
+    assert data['cohorts']['all']['with_offer'] == 1
+
+
+@pytest.mark.parametrize('legacy', [False, True])
+def test_submission_snapshot_keeps_original_day_across_timezones(client, legacy):
+    import json
+    with get_db() as conn:
+        conn.execute("UPDATE applications SET current_stage='saved',applied_date=NULL")
+        conn.execute("UPDATE jobs SET suitability_score=95")
+        conn.commit()
+    clock.save_time_settings('America/Chicago')
+    record(client, 'application_submitted', '2026-08-05T04:30:00Z', submitted_resume='external')
+    with get_db() as conn:
+        if legacy:
+            meta = json.loads(conn.execute('SELECT metadata FROM timeline_events').fetchone()[0])
+            meta.pop('_recorded_day')
+            conn.execute('UPDATE timeline_events SET metadata=?', (json.dumps(meta),))
+        conn.execute('UPDATE jobs SET suitability_score=45')
+        conn.commit()
+    clock.save_time_settings('America/New_York')
+    data = crud.get_dashboard_summary()['analytics']
+    assert data['records'][0]['applied_date'] == '2026-08-04'
+    assert data['outcome_window']['resumes'][0]['kind'] == 'external'
+    assert data['score_window']['bands']['90–100']['applications'] == 1
+
+
 def schedule(client):
     response = client.get('/api/pipeline/applications/application/cadence')
     assert response.status_code == 200

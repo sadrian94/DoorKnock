@@ -11,6 +11,7 @@ from ..ai.provider import require_ai_client
 from ..clock import utc_now
 from ..database import get_db
 from ..services.posting import posting_key
+from ..services.posting_facts import PostingInput
 from ..services.ingestion import FetchedJobText, fetch_url_page, fetch_url_text
 from .jobs import run_queued_company_recon
 
@@ -38,6 +39,7 @@ class ImportConfirmedJobRequest(BaseModel):
     suitability_score: Optional[float] = None
     suitability_reason: Optional[str] = None
     analysis_json: Optional[str] = None
+    posting_facts: PostingInput | None = None
     source: str = "direct_import"
     run_recon: StrictBool = False
 
@@ -111,8 +113,8 @@ def import_job(req: ImportConfirmedJobRequest, background_tasks: BackgroundTasks
                 id, source, source_job_id, title, company, company_url,
                 location, workplace_type, salary_min, salary_max, salary_currency, salary_interval,
                 job_url, application_url, job_description, job_brief,
-                suitability_score, suitability_reason, analysis_json, status, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'saved', ?, ?)
+                suitability_score, suitability_reason, analysis_json, posting_facts, status, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'saved', ?, ?)
         """, (
             job_id,
             req.source,
@@ -133,6 +135,7 @@ def import_job(req: ImportConfirmedJobRequest, background_tasks: BackgroundTasks
             req.suitability_score,
             req.suitability_reason,
             req.analysis_json,
+            req.posting_facts.stored() if req.posting_facts else None,
             now_str,
             now_str,
         ))

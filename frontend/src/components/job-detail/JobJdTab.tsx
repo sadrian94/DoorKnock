@@ -22,11 +22,12 @@ export const JobJdTab: React.FC<JobJdTabProps> = ({
   isRematching,
   onRematch,
 }) => {
+  const canAnalyze = [activeJob.job_description, activeJob.job_brief].some(text => (text || '').trim().length >= 30);
+  const hasAnalysis = !!(activeJob.suitability_reason || parsedAnalysis);
   return (
     <div className="space-y-6">
-      {(activeJob.suitability_reason || parsedAnalysis) && (
         <div className="bg-ui-fill-amber-950/20 border border-ui-line-amber-800/40 rounded-xl p-5 space-y-4 shadow-lg">
-          <div className="flex items-center justify-between border-b border-ui-line-amber-900/40 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line-amber-900/40 pb-3">
             <h4 className="text-xs font-bold text-ui-ink-amber-400 uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="h-4 w-4" />
               Tactical Match Brief
@@ -34,12 +35,12 @@ export const JobJdTab: React.FC<JobJdTabProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={onRematch}
-                disabled={isRematching}
+                disabled={isRematching || !canAnalyze}
                 className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-ui-panel hover:bg-ui-raised text-ui-ink-amber-300 font-medium rounded-lg transition border border-ui-line-amber-800/40 disabled:opacity-50 cursor-pointer shadow-sm"
                 title="Re-run Match Analysis with V2 Tactical Brief"
               >
                 <RefreshCw className={`h-3 w-3 ${isRematching ? 'animate-spin text-ui-ink-amber-400' : ''}`} />
-                <span>{isRematching ? 'Re-matching...' : 'Rematch Analysis'}</span>
+                <span>{isRematching ? 'Analyzing…' : hasAnalysis ? 'Rematch Analysis' : 'Analyze Match'}</span>
               </button>
               {parsedAnalysis?.triage ? (
                 <span className={`text-xs font-bold px-2.5 py-1 rounded-full border flex items-center gap-1.5 ${
@@ -63,6 +64,9 @@ export const JobJdTab: React.FC<JobJdTabProps> = ({
             </div>
           </div>
 
+          <p className="text-xs text-ui-muted">{canAnalyze
+            ? 'Analysis sends the job description or brief and your full master evidence record to your configured AI provider.'
+            : 'Analysis needs a job description or brief of at least 30 characters.'}</p>
           {parsedAnalysis?.triage ? (
             <div className="space-y-3.5">
               {/* Card 1: Strategic Rationale & Dealbreaker Audit */}
@@ -241,8 +245,6 @@ export const JobJdTab: React.FC<JobJdTabProps> = ({
             </div>
           )}
         </div>
-      )}
-
       {activeJob.job_brief && (
         <div>
           <h4 className="text-xs font-bold text-ui-muted uppercase tracking-wider mb-2">

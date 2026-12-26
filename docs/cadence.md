@@ -70,7 +70,7 @@ ties. The action date is used, not the interview date or assessment deadline.
 event and its stage update in one transaction using the existing timeline.
 The UI uses one **Update progress** entry: choose what happened, fill the required
 round/date and save once. Reminder controls and stage corrections are secondary
-options. Application submission sets Applied, actual outreach sets Contacted,
+options. Submission from Saved sets Applied, actual outreach sets Contacted,
 assessment assignment/submission sets Assessment, and interview scheduling sets
 the chosen round. Completion retains its round. Later-stage records do not regress
 from an outreach update, and historical entries do not overwrite current progress.
@@ -78,6 +78,12 @@ Explicit `stage_updated` requires `to_stage`; closing also requires a confirmed
 `outcome`. Interview/assessment stage changes require dates. Existing terminal
 records require an explicit stage change to reopen. Pausing or changing reminders
 only affects reminders. No Gmail mutation or email subject/body/sender intake.
+
+A reply alone leaves the scheduled interview or assessment in place. Record a
+new date, completion or a stage correction to replace the task. A confirmed
+submission added after progress can supply a missing date in Dashboard, Kanban
+and job details while keeping the current stage. Deleting or restoring that
+event changes the derived date. An existing application date takes precedence.
 
 Dashboard action rows offer context-specific confirmation shortcuts and Later.
 The same shortcuts appear in job details. Opening a shortcut preselects the event

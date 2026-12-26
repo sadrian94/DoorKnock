@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarClock, RefreshCw } from 'lucide-react';
+import { CalendarClock, CalendarRange, RefreshCw } from 'lucide-react';
 import type { DashboardSummary } from '../types';
 import { useTimeSettings } from '../timeSettings';
 import { calendarDay, formatDate } from '../lib/time';
@@ -7,7 +7,33 @@ import { partitionActions } from '../lib/dailyQueue';
 import { DailyActions } from './DailyActions';
 import { GmailUpdates } from './GmailUpdates';
 import { ApplicationAnalyticsView } from './ApplicationAnalyticsView';
+import { DailyShortlist, FirstMonth } from './JobIntelligence';
 import { workspaceButton } from './DashboardWorkspace';
+
+function ReviewButton({ data, disabled, onSelectJob }: Pick<DashboardViewProps, 'onSelectJob'> & {
+  data: DashboardSummary; disabled: boolean;
+}) {
+  const [view, setView] = useState<{ trigger: HTMLButtonElement; Review: typeof import('./WeeklyReview').WeeklyReview } | null>(null);
+  const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
+  async function open(trigger: HTMLButtonElement) {
+    setState('loading');
+    try {
+      const { WeeklyReview } = await import('./WeeklyReview');
+      setView({ trigger, Review: WeeklyReview });
+      setState('idle');
+    } catch {
+      setState('error');
+    }
+  }
+  return <>
+    <button className={'inline-flex items-center gap-2 ' + workspaceButton} disabled={disabled || state === 'loading'}
+      onClick={e => void open(e.currentTarget)}>
+      <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" /> {state === 'loading' ? 'Loading review…' : 'Weekly review'}
+    </button>
+    {state === 'error' && <span role="alert">Review unavailable. Reload the page to try again.</span>}
+    {view && <view.Review data={data} onSelectJob={onSelectJob} trigger={view.trigger} onClose={() => setView(null)} />}
+  </>;
+}
 
 interface DashboardViewProps {
   data: DashboardSummary | null;
@@ -92,6 +118,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-ui-muted">
           <time className="hidden sm:block" dateTime={today}>{formatDate(today, settings.timezone, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</time>
+          {data.analytics && (data.analytics.through_date === today
+            ? <ReviewButton data={data} onSelectJob={onSelectJob} disabled={isLoading || hasError} />
+            : <span role="status">Refresh to load the current weekly review.</span>)}
           <button onClick={onRetry} disabled={isLoading} className={`inline-flex items-center gap-2 ${workspaceButton}`}><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
         </div>
       </div>
@@ -128,8 +157,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </aside>
       </div>
 
+      {data.shortlist && <DailyShortlist data={data.shortlist} onSelectJob={onSelectJob} today={today} refresh={onRetry} />}
       <section aria-labelledby="analytics-heading" className="order-2 space-y-3">
         <div><h3 id="analytics-heading" className="text-xl font-semibold text-ui-heading">Analytics</h3><p className="mt-1 text-xs text-ui-muted">Review application outcomes and how often you’re applying.</p></div>
+        {data.analytics?.outcome_window && <FirstMonth data={data.analytics.outcome_window}
+          records={data.analytics.records} onSelectJob={onSelectJob}
+          displayDate={value => formatDate(value, settings.timezone, { month: 'short', day: 'numeric', year: 'numeric' })} />}
         <div className="grid gap-3 lg:grid-cols-2">
         {data.analytics && <ApplicationAnalyticsView data={data.analytics} onSelectJob={onSelectJob} displayDate={(value) => formatDate(value, settings.timezone, { month: 'short', day: 'numeric', year: 'numeric' })} />}
         <section className="dashboard-surface min-w-0 rounded-2xl border border-ui-line-soft bg-ui-panel/70 p-5" aria-label="Weekly applications sent">

@@ -309,6 +309,7 @@ def _change_stage(conn, application_id: str, current: str, to_stage: str,
     event_id = str(uuid.uuid4())
     event_type = 'interview_scheduled' if due_date and to_stage in ('recruiter_screen', 'team_match', 'technical_interview', 'final_round') else 'assessment_assigned' if due_date and to_stage == 'assessment' else 'stage_change'
     metadata = {"source": "gmail", "message_id": message_id, "event_code": event_code, "reviewed": reviewed,
+                "_recorded_day": local_date_of(received_at),
                 "_stage_before": before, "_stage_after": _application_state(conn, application_id)}
     if to_stage == 'applied' and current != 'applied' and reviewed:
         metadata['_submission'] = submission.snapshot(conn, application_id, {})

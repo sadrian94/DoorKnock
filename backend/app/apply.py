@@ -3,6 +3,8 @@ import argparse
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import json
+import re
+from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -45,6 +47,32 @@ Omit unresolved, identity, sensitive and commitment questions. Use exact option 
             eligible[key].update({k: answer[k] for k in ("level", "value", "basis")})
 
 
+# Field labels such as "Email" are often identical for the applicant and a referee.
+# Inspect ownership separately from the question used for answer lookup.
+FIELD_CONTEXT = r"""e => {
+ const parts = [];
+ const scope = 'body,section,article,fieldset,form,[role="group"],[role="region"]';
+ for (let node = e; node && node !== document.documentElement; node = node.parentElement) {
+   const ids = ['aria-labelledby','aria-describedby']
+     .flatMap(attr => (node.getAttribute(attr) || '').trim().split(/\s+/));
+   parts.push(node.id, node.getAttribute('name'), node.getAttribute('aria-label'),
+     ...ids.map(id => id && document.getElementById(id)?.textContent));
+   if (node !== e) {
+     parts.push(node.querySelector(':scope > legend')?.textContent);
+     const headings = Array.from(node.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]'));
+     parts.push(headings.filter(h => (h.parentElement === node || h.closest(scope) === node) &&
+                         (h.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING))
+                        .at(-1)?.textContent);
+   }
+ }
+ return parts.filter(Boolean).join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\d-]/g, ' ');
+}"""
+THIRD_PARTY = re.compile(
+    r"\b(?:references?|referees?|referrers?|emergency\s*contacts?|next of kin|"
+    r"supervisors?|manager(?:'s)?\s+(?:name|phone|email)|third party|"
+    r"ref\s*(?:phone|email|name)|employer\s+(?:phone|email))\b", re.I)
+
+
 DETAILS = r"""e => ({
  label: (e.labels?.[0]?.innerText || e.getAttribute('aria-label') ||
   document.getElementById(e.getAttribute('aria-labelledby'))?.innerText ||
@@ -59,6 +87,7 @@ DETAILS = r"""e => ({
 
 def scan(page, profile, *, country=None, session_answers=None):
     rows, controls = [], []
+    identities = Counter()
     url = page.url
     for control in page.locator("input,textarea,select," + form_choices.TRIGGERS).element_handles():
         choice = control.evaluate("""e => e.type === 'radio' || e.tagName === 'BUTTON' ||
@@ -74,6 +103,13 @@ def scan(page, profile, *, country=None, session_answers=None):
             if d["kind"] != "file" and not control.is_visible():
                 continue
         q = d["label"]
+        context = control.evaluate(FIELD_CONTEXT)
+        if THIRD_PARTY.search(context + " " + q):
+            print("Manual / third-party section:", ascii(q))
+            continue
+        identity = DIRECT.get(normalize(q))
+        if identity:
+            identities[identity] += 1
         if (not q or BLOCK.search(q) or d["filled"] or not control.is_enabled() or
                 any(BLOCK.search(option) for option in d["options"]) or
                 (not choice and (d["kind"] not in ("text", "email", "url", "tel", "number", "textarea",
@@ -89,11 +125,18 @@ def scan(page, profile, *, country=None, session_answers=None):
                 answer = dict(level="L1", value=temporary, basis="session")
             if choice or d["kind"] == "select-one":
                 answer = resolve_option(answer, d["options"])
-        rows.append({**d, **answer})
+        rows.append({**d, **answer, "field_context": context})
         controls.append(control)
     if page.url != url:
         raise ValueError("Page changed during scan")
-    return rows, controls
+    safe_rows, safe_controls = [], []
+    for row, control in zip(rows, controls):
+        if identities[DIRECT.get(normalize(row["label"]))] > 1:
+            print("Manual / repeated identity field:", ascii(row["label"]))
+            continue
+        safe_rows.append(row)
+        safe_controls.append(control)
+    return safe_rows, safe_controls
 
 
 def pdf(path, root, kind, job_id):
@@ -105,6 +148,8 @@ def fill(page, url, rows, controls, attachments, *, root=APPLICATIONS_DIR):
         row, c = rows[i], controls[i]
         if page.url != url or not c.is_enabled():
             raise ValueError("Page changed")
+        if c.evaluate(FIELD_CONTEXT) != row["field_context"]:
+            raise ValueError("Field section changed, rescan")
         if row["kind"] in ("radio", "listbox"):
             form_choices.verify(c, row, before)
             return

@@ -72,7 +72,9 @@ When entering a confirmed answer by field number, choose the narrowest applicabl
 
 Check every page manually before proceeding. Named native radio groups need a legend or a labelled radio group, distinct visible options and no previous selection. Single-choice ARIA menus require a labelled non-submit trigger, a linked listbox and unambiguous option text. For menus mounted on demand, open the menu yourself and rescan with the options visible. Unsupported or ambiguous controls, consent, identity verification and signatures remain manual. Do not assume the required-field summary covers skipped controls.
 
-Each scan is read-only on the site. FILL verifies the selected fields before entering values and reads back the results. If the form changes, check for partial changes and rescan. A successfully filled PDF is removed from later proposals for this run. Verify server acceptance separately. Navigate to the next step yourself and press Enter in the terminal for a fresh preview. The assistant never clicks Next or Submit.
+Review who each field belongs to. The scanner skips recognized reference and emergency contact sections and ambiguous repeated identity fields. Labels and markup can be incomplete. Check ownership even on a page with just one email or phone field.
+
+Each scan is read-only on the site. FILL verifies the selected fields and their section context before entering values and reads back the results. If the form changes, check for partial changes and rescan. A successfully filled PDF is removed from later proposals for this run. Verify server acceptance separately. Navigate to the next step yourself and press Enter in the terminal for a fresh preview. The assistant never clicks Next or Submit.
 
 ## Attachment preflight
 

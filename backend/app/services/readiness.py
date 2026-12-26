@@ -5,7 +5,7 @@ from ..config import WORKSPACE_DIR
 from ..database import get_db
 from .answer_memory import direct, parse_profile
 from .cadence import visible_event
-from .posting import posting_key, valid_destination
+from .posting import posting_keys, valid_destination
 
 PROFILE = WORKSPACE_DIR / "profile.yaml"
 CONTACT = {
@@ -34,18 +34,13 @@ def contact_checks():
     return {"contact_gaps": gaps(CONTACT), "us_gaps": gaps(US_QUESTIONS, "US")}
 
 
-def _links(job):
-    return {posting_key(value) for value in (job["job_url"], job["application_url"])
-            if value and valid_destination(value)}
-
-
 def check(job_id):
     with get_db() as conn:
         job = conn.execute("SELECT job_url, application_url FROM jobs WHERE id=?", (job_id,)).fetchone()
         if job is None:
             return None
         destination = job["application_url"] or job["job_url"] or ""
-        keys = _links(job)
+        keys = posting_keys(job)
         previous = False
         related = set()
         # Restrict the join to actual submission records. Contacting an employer,
@@ -61,7 +56,7 @@ def check(job_id):
                 continue
             if row["id"] == job_id:
                 previous = True
-            elif keys.intersection(_links(row)):
+            elif keys.intersection(posting_keys(row)):
                 related.add(row["id"])
     return {
         "profile": contact_checks(),

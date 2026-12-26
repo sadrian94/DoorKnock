@@ -74,6 +74,45 @@ def visible_event(event):
     return not _metadata(dict(event)).get('_deleted_at')
 
 
+def recorded_day(event):
+    """Use the calendar day saved at confirmation, even after a time zone change."""
+    meta = _metadata(dict(event))
+    day = meta.get('_recorded_day')
+    if isinstance(day, str) and len(day) == 10 and event_day(day):
+        return event_day(day)
+    # Older transitions that first set applied_date already captured that day.
+    before, after = meta.get('_stage_before'), meta.get('_stage_after')
+    if (event['to_stage'] == 'applied' and isinstance(before, dict) and not before.get('applied_date')
+            and isinstance(after, dict) and event_day(after.get('applied_date'))):
+        return event_day(after['applied_date'])
+    return event_day(event['occurred_at'])
+
+
+def submission_dates(events):
+    """Recover confirmed submissions recorded without moving an advanced stage.
+
+    Keep the event as the authority so delete/restore works without rewriting
+    intervening stage snapshots or changing an existing primary submission date.
+    """
+    dates = {}
+    for event in events:
+        if event['event_type'] != 'application_submitted' or not visible_event(event):
+            continue
+        day = recorded_day(event)
+        if day:
+            key = event['application_id']
+            dates[key] = min(dates.get(key, day.isoformat()), day.isoformat())
+    return dates
+
+
+def submission_dates_for_missing(conn):
+    return submission_dates(conn.execute("""
+        SELECT t.application_id, t.event_type, t.to_stage, t.occurred_at, t.metadata
+        FROM timeline_events t JOIN applications a ON a.id=t.application_id
+        WHERE t.event_type='application_submitted' AND NULLIF(TRIM(a.applied_date),'') IS NULL
+    """))
+
+
 def _application_state(conn, application_id):
     row = conn.execute('SELECT a.current_stage,a.outcome,a.applied_date,a.next_followup_date,j.status AS job_status FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.id=?', (application_id,)).fetchone()
     return dict(row) if row else None
@@ -199,17 +238,27 @@ def next_action(application: dict, events: list[dict], messages: list[dict],
 
     # Row order is chronological, with insertion order resolving equal timestamps.
     significant = []
+    pending_task = None
     for sequence, event in enumerate(events):
         kind = event['event_type']
         meta = dict(_metadata(event), _sequence=sequence)
         day = event_day(event.get('occurred_at'))
+        transitioned = event.get('to_stage') and event.get('to_stage') != event.get('from_stage')
+        if transitioned or kind in ('interview_completed', 'assessment_submitted'):
+            pending_task = None
+        if kind in ('interview_scheduled', 'assessment_assigned'):
+            pending_task = (day, kind, meta, event.get('title', ''))
         if kind in ('outreach_sent', 'message_received', 'interview_scheduled',
                     'interview_completed', 'assessment_assigned', 'assessment_submitted',
                     'application_submitted'):
-            if kind == 'outreach_sent' and any(entry[1] in ('interview_scheduled', 'interview_completed', 'assessment_assigned', 'assessment_submitted', 'stage_progress') for entry in significant):
+            # Repeated outreach cannot reset a cycle, but correcting the current
+            # stage back to Contacted explicitly starts a new one.
+            if kind == 'outreach_sent' and not transitioned and any(entry[1] in (
+                    'outreach_sent', 'interview_scheduled', 'interview_completed',
+                    'assessment_assigned', 'assessment_submitted', 'stage_progress')
+                    for entry in significant):
                 continue
-            if kind != 'outreach_sent' or not any(entry[1] == 'outreach_sent' for entry in significant):
-                significant.append((day, kind, meta, event.get('title', '')))
+            significant.append((day, kind, meta, event.get('title', '')))
         elif (kind == 'stage_change' and event.get('from_stage') != event.get('to_stage')
               and event.get('to_stage') in ('recruiter_screen', 'assessment',
                                            'team_match', 'technical_interview', 'final_round')):
@@ -220,7 +269,8 @@ def next_action(application: dict, events: list[dict], messages: list[dict],
             significant.append((day, 'outreach_sent', {'contact_scope': 'cold'}, 'Contacted'))
     # Known events are compared by calendar day; timeline ordering handles same-day details.
     significant.sort(key=lambda entry: (entry[0] or date.min, entry[1] != 'stage_progress'))
-    latest = significant[-1] if significant else None
+    # A reply changes the conversation but cannot complete a scheduled task.
+    latest = pending_task or (significant[-1] if significant else None)
     anchor = event_day(application.get('applied_date'))
     phase = 'application_submitted'
     meta = {}
@@ -419,6 +469,7 @@ def record_event(application_id, event_type, occurred_at=None, **fields):
             return next(item for item in schedules(conn) if item['application_id'] == application_id)
         if event_type == 'application_submitted':
             meta['_submission'] = submission.snapshot(conn, application_id, selected)
+        meta['_recorded_day'] = local_date_of(occurred)
         if event_type == 'follow_up':
             current = next(item for item in schedules(conn) if item['application_id'] == application_id)
             if current['state'] in ('closed', 'paused') or current['followup_count'] >= 2:

@@ -1,0 +1,86 @@
+# DoorKnock roadmap
+
+Updated 2026-12-26 · [Development log](development-log.md) · [Workflow](../workflow.md)
+
+**Round 5 P0 through P2 and Round 5.5 are implemented locally.** Dashboard includes first-month outcomes, resume results, a daily shortlist, optional ranking preferences, skill review and an on-demand weekly review. The next proposal is job discovery and duplicate review. Start with local comparisons before connecting any additional sources.
+
+## Before the next release
+
+- [x] Verify the local parent chain through 35bd14f, cc6d6ba and 7dc16b4 and compare the working files against Round 4.
+- [ ] Reconcile the original checkout with the verified 35bd14f history before publishing. Preserve later edits.
+- [ ] Recheck Edge startup and test a representative Workday form with synthetic data in an authorized environment. Document unsupported widgets.
+- [ ] Align the local application skill with the current [form guide](apply.md), including SESSION, US scope and supported choice controls.
+
+## Round 5 · Job Intelligence
+
+Help the applicant decide which saved roles deserve attention and measure whether those choices lead to interviews. Start with the existing [analytics service](../backend/app/services/analytics.py), [submission records](../backend/app/services/submission.py) and [dashboard](../frontend/src/components/DashboardView.tsx).
+
+### Measures
+
+| Measure | Definition | Guardrail |
+| --- | --- | --- |
+| Interviews per 100 applications | 100 × distinct submitted applications reaching a first interview milestone within 30 days / distinct eligible submitted applications | Use a fully observed 30-day cohort. Show counts, exclusions and completed interviews separately. Multiple rounds count once. |
+| Active minutes per interview | Total confirmed preparation and application minutes for the measured cohort / applications reaching interview | No verified effort history yet. Show unavailable until coverage is sufficient. Elapsed days to interview measure waiting time. |
+| Reply and rejection rates | Distinct submitted applications with the relevant confirmed event / eligible submissions in the same window | Separate acknowledgements from substantive replies. Silence is not rejection. A reply and a rejection can both occur. |
+
+### P0 · Implemented locally
+
+| ID | Deliverable | Acceptance criteria |
+| --- | --- | --- |
+| JI-01 | Extend application analytics | Reuse existing interview milestones and score bands. Show cohort size, date range, exclusions and outcome counts. Test duplicate events, reversals, missing dates, recent submissions and empty cohorts. |
+| JI-02 | Resume performance | Use confirmed submission snapshots. Keep unknown, external and omitted resumes distinct. A version number is local to one job. Compare identical files by digest and strategies only by explicit labels. Show small-sample caveats and avoid causal claims. |
+| JI-03 | Daily shortlist | Rank eligible saved roles with a reason, missing inputs and next action. Exclude confirmed submissions and closed roles. Flag possible duplicates. Keep dated follow-ups and interviews visible. Test deterministic ties and missing data. |
+
+The [shortlist](../backend/app/services/shortlist.py) shows the top three saved roles and lets the user expand the rest. Equal scores sort by company, title and job ID. Missing pay or location is shown on the card. Unusable links, duplicate signals, unreliable analysis, potential dealbreakers or missing scores put a role in **Needs review**. A shared link alone never establishes a prior submission.
+
+### Ranking experiment · Opt-in
+
+Fit order remains the default. In **Ranking preferences**, enable personalization to try the weights below. **Compare fit order** temporarily restores the baseline. The priority score measures preference alignment and cannot predict an interview.
+
+| Signal | Points | Evidence required |
+| --- | ---: | --- |
+| Experience and skill fit | 35 | Saved match score |
+| Title and industry | 20 | Keyword matches against title and confirmed industry |
+| Required qualifications | Off | Already considered in the fit score |
+| Freshness | 10 | Publication age within the selected limit, inclusive |
+| Compensation, location and work mode | 10 | Confirmed USD minimum in the same period, location terms and work mode |
+| Historical outcomes | Off | Requires evaluation against fit order |
+
+Each group averages only known, selected criteria. Divide the earned points by the total available points and scale to 100. Ties retain fit order. Missing scores and potential disqualifiers remain in **Needs review** regardless of preferences.
+
+### P1 and P2
+
+- [x] **P1 · Freshness** - Distinguish publication, import and last verification dates. An old listing alone cannot establish closure.
+- [x] **P1 · Personal matching** - Store opt-in preferences in the current browser. Keep them separate from employer-facing answers.
+- [x] **P1 · Skill gaps** - Count distinct target listings and separate missing evidence from confirmed gaps. Suggest a project only for confirmed gaps across at least two listings.
+- [x] **P2 · Weekly review** - Open **Weekly review** from Dashboard for one suggested action, weekly activity, interview rates from fully observed weeks, resume results and current skill demand. No schedule or delivery is enabled.
+
+### Open decisions
+
+1. Choose whether to track effort through optional manual entries or a user-controlled timer. Define minimum coverage.
+2. Define resume strategy labels and minimum sample sizes before comparing strategies.
+3. Validate the shortlist against a simple fit-only baseline before using past outcomes to change rankings.
+
+### Completion checks
+
+- [x] Validate formulas on synthetic cohorts, including a zero denominator and deleted or restored events.
+- [x] Verify that opening the dashboard leaves synthetic application state unchanged and makes only local reads.
+- [x] Run targeted backend tests, the privacy guard, frontend tests and production build. Check desktop and mobile views.
+- [x] Verify all backend test modules including P2 in Round 5.5.
+- [x] Record the verified result and remaining limits in the development log.
+
+## Round 5.5 — Stability and reliability
+
+- [x] Keep recognizable third-party sections and ambiguous repeated identity fields manual. Recheck the field context before filling.
+- [x] Preserve scheduled interviews and assessments across replies. Respect completion, rescheduling, explicit pauses and stage corrections.
+- [x] Count confirmed backfills without regressing stages. Preserve submission snapshots across timezone changes and recognize historical offers.
+- [x] Enable first-time analysis from an eligible description or brief. Refresh the shortlist after analysis and disclose the evidence shared with the AI provider.
+- [x] Verify all 34 Python test modules in isolated groups, the frontend suite and production build. See the [development log](development-log.md) for limits.
+
+## Later proposals
+
+| Round | Focus | Dependency |
+| --- | --- | --- |
+| 6 | Job discovery and deduplication | Validated ranking and explicit source permissions |
+| 7 | Interview preparation and feedback | Verified experience and confirmed interview context |
+| 8 | Coordinated career assistance | Auditable decisions and separate authorization for external actions |
