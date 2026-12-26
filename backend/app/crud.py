@@ -176,7 +176,7 @@ def get_dashboard_summary() -> Dict[str, Any]:
             if week_start in weeks:
                 weeks[week_start] += 1
         analytics = application_analytics(conn, applications, today)
-        shortlist = daily_shortlist(conn)
+        shortlist = daily_shortlist(conn, {row["job_id"] for row in analytics["records"]})
 
     attention_items = cadence.attention()
 

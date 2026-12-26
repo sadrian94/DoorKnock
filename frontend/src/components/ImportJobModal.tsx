@@ -6,6 +6,8 @@ import {
   X,
 } from 'lucide-react';
 import type { JobAnalysisResult } from '../types';
+import type { Listing, Match } from '../lib/discovery';
+import { Matches } from './Discovery';
 import { ImportJobAnalysisStep } from './import-job/ImportJobAnalysisStep';
 import { ImportJobInputStep } from './import-job/ImportJobInputStep';
 import {
@@ -18,16 +20,21 @@ import {
 interface ImportJobModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onJobImported: () => void;
+  onJobImported: (existingId?: string) => void;
+  listing: Listing | null;
+  openRecord: (id: string) => void;
 }
 
 export const ImportJobModal: React.FC<ImportJobModalProps> = ({
   isOpen,
   onClose,
   onJobImported,
+  listing,
+  openRecord,
 }) => {
+  const [review, setReview] = useState<{ payload: Record<string, unknown>; matches: Match[] } | null>(null);
   const [runRecon, setRunRecon] = useState(false);
-  const [urlInput, setUrlInput] = useState('');
+  const [urlInput, setUrlInput] = useState(listing?.job_url ?? '');
   const [textInput, setTextInput] = useState('');
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -39,8 +46,10 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
   const [isEditingMeta, setIsEditingMeta] = useState(false);
   const [editedMeta, setEditedMeta] = useState<EditedJobMeta>(EMPTY_EDITED_META);
 
-  const [showDirectImport, setShowDirectImport] = useState(false);
-  const [directDraft, setDirectDraft] = useState<DirectImportDraft>(EMPTY_DIRECT_IMPORT_DRAFT);
+  const [showDirectImport, setShowDirectImport] = useState(!!listing);
+  const [directDraft, setDirectDraft] = useState<DirectImportDraft>(listing ? {
+    title: listing.title, company: listing.company, location: listing.location, workplace: '',
+  } : EMPTY_DIRECT_IMPORT_DRAFT);
 
   const resetForm = useCallback(() => {
     setRunRecon(false);
@@ -59,9 +68,10 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
   }, []);
 
   const handleClose = useCallback(() => {
+    if (isSaving) return;
     resetForm();
     onClose();
-  }, [resetForm, onClose]);
+  }, [resetForm, onClose, isSaving]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -154,6 +164,23 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
     }
   };
 
+  async function save(payload: Record<string, unknown>, approved: Match[] = []) {
+    const response = await fetch('/api/jobs/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, reviewed_matches: approved }),
+    });
+    const data = await response.json();
+    if (response.status === 409 && Array.isArray(data.detail?.matches)) {
+      if (approved.length) setErrorMsg('The matching records changed. Check the updated list before saving.');
+      setReview({ payload, matches: data.detail.matches });
+      return;
+    }
+    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Could not save the job.');
+    onClose();
+    onJobImported(data.reused ? data.job.id : undefined);
+  }
+
   const handleSaveToDoorKnock = async () => {
     if (!analysis) return;
     try {
@@ -201,19 +228,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
         source: 'direct_import',
       };
 
-      const res = await fetch('/api/jobs/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        handleClose();
-        onJobImported();
-      } else {
-        const err = await res.json().catch(() => ({}));
-        setErrorMsg(err.detail || 'Failed to save job into database.');
-      }
+      await save(payload);
     } catch (e: any) {
       setErrorMsg(e.message || 'Error saving job.');
     } finally {
@@ -237,10 +252,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
       setIsSaving(true);
       setErrorMsg(null);
 
-      const res = await fetch('/api/jobs/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      await save({
           run_recon: false,
           title,
           company,
@@ -251,16 +263,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           job_brief: `${title} at ${company}`,
           suitability_reason: 'Directly imported without AI analysis.',
           source: 'direct_import',
-        }),
       });
-
-      if (res.ok) {
-        handleClose();
-        onJobImported();
-      } else {
-        const err = await res.json().catch(() => ({}));
-        setErrorMsg(err.detail || 'Failed to directly import job into database.');
-      }
     } catch (e: any) {
       setErrorMsg(e.message || 'Error saving job.');
     } finally {
@@ -315,7 +318,25 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           </div>
         )}
 
+        {review ? <div className="overflow-y-auto p-5 text-sm text-ui-body [overflow-wrap:anywhere]">
+          <h3 className="font-semibold text-ui-heading">Review possible duplicates</h3>
+          <p className="mt-2">{[review.payload.company, review.payload.title, review.payload.location, review.payload.job_url].filter(Boolean).join(' · ')}</p>
+          <p className="my-3 text-xs text-ui-muted">Nothing saved yet. Opening an existing record discards this draft. Save separately only for a distinct opening.</p>
+          <Matches matches={review.matches} open={id => { if (!isSaving) { handleClose(); openRecord(id); } }} />
+          {!!review.payload.run_recon && <p className="mt-4 text-xs">Saving also starts the selected AI company research.</p>}
+          <div className="mt-5 flex flex-wrap justify-between gap-3">
+            <button disabled={isSaving} onClick={() => { setErrorMsg(null); setReview(null); }}>Back to draft</button>
+            <button disabled={isSaving} className="rounded-lg bg-ui-fill-amber-600 px-4 py-2 text-ui-on-action"
+              onClick={async () => {
+                setIsSaving(true); setErrorMsg(null);
+                try { await save(review.payload, review.matches); }
+                catch { setErrorMsg('Could not save the separate listing. Please retry.'); }
+                finally { setIsSaving(false); }
+              }}>Save as separate job</button>
+          </div>
+        </div> : <>
         {/* Step Body */}
+        <div className="contents" inert={isFetchingUrl || isAnalyzing || isSaving}>
         {!analysis ? (
           <ImportJobInputStep
             urlInput={urlInput}
@@ -342,19 +363,21 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           />
         )}
 
+        </div>
         {analysis ? (
           <label className="flex items-start gap-2 px-4 py-3 text-xs text-ui-body">
             <input type="checkbox" checked={runRecon} disabled={isSaving} onChange={e => setRunRecon(e.target.checked)} />
             Research this company on save (new jobs only). Shares company, role, URL and job description with your AI provider.
           </label>
         ) : !showDirectImport && (
-          <p className="px-4 pb-2 text-xs text-ui-muted">Analyze Match shares the posting and relevant experience with your AI provider.</p>
+          <p className="px-4 pb-2 text-xs text-ui-muted">Analyze Match shares the posting and your full master evidence record with your AI provider.</p>
         )}
         {/* Modal Footer */}
         <div className="p-4 border-t border-ui-line-soft bg-ui-page/80 flex flex-wrap gap-2 items-center justify-between">
           <div>
             {analysis && (
               <button
+                disabled={isSaving}
                 onClick={() => { setRunRecon(false); setAnalysis(null); }}
                 className="text-xs text-ui-muted hover:text-ui-heading px-2 py-1 transition cursor-pointer"
               >
@@ -374,7 +397,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
             {!analysis && showDirectImport ? null : !analysis ? (
               <button
                 onClick={handleAnalyze}
-                disabled={isAnalyzing || textInput.trim().length < 30}
+                disabled={isAnalyzing || isFetchingUrl || textInput.trim().length < 30}
                 className="flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-ui-fill-amber-600 hover:bg-ui-fill-amber-500 text-ui-on-action rounded-xl shadow-lg shadow-amber-950/50 transition disabled:opacity-50 cursor-pointer"
               >
                 <Sparkles className={`h-3.5 w-3.5 ${isAnalyzing ? 'animate-spin' : ''}`} />
@@ -392,6 +415,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
             )}
           </div>
         </div>
+        </>}
       </div>
     </div>
   );

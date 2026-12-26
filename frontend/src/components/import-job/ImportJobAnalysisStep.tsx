@@ -1,3 +1,4 @@
+import { FitScore, FitBreakdown } from '../FitScore';
 import React from 'react';
 import {
   Building2,
@@ -26,7 +27,6 @@ export const ImportJobAnalysisStep: React.FC<ImportJobAnalysisStepProps> = ({
   onToggleEditMeta,
   onChangeEditedMeta,
 }) => {
-  const score = analysis.suitability_score ? Math.round(analysis.suitability_score) : null;
   const detectedDealbreakers = (analysis.triage?.dealbreakers_detected || []).filter(
     (d) => d && d.trim().toLowerCase() !== 'none' && d.trim().toLowerCase() !== 'none detected'
   );
@@ -159,31 +159,7 @@ export const ImportJobAnalysisStep: React.FC<ImportJobAnalysisStepProps> = ({
               )}
             </button>
 
-            {analysis.triage ? (
-              <div className={`px-3 py-1.5 rounded-xl border text-center ${
-                analysis.triage.decision === 'STRONG_KNOCK'
-                  ? 'bg-ui-fill-emerald-950/60 border-ui-line-emerald-700 text-ui-ink-emerald-400'
-                  : analysis.triage.decision === 'SELECTIVE_APPLY'
-                  ? 'bg-ui-fill-blue-950/60 border-ui-line-blue-700 text-ui-ink-blue-400'
-                  : analysis.triage.decision === 'HARD_PASS'
-                  ? 'bg-ui-fill-red-950/60 border-ui-line-red-700 text-ui-ink-red-400'
-                  : 'bg-ui-fill-amber-950/60 border-ui-line-amber-700 text-ui-ink-amber-400'
-              }`}>
-                <span className="block text-xs font-black uppercase tracking-wider">{analysis.triage.decision.replace('_', ' ')}</span>
-                <span className="text-[0.625rem] text-ui-muted">Triage Recommendation</span>
-              </div>
-            ) : score !== null && (
-              <div className={`px-4 py-2 rounded-xl border text-center ${
-                score >= 85
-                  ? 'bg-ui-fill-emerald-950/60 border-ui-line-emerald-700 text-ui-ink-emerald-400'
-                  : score >= 70
-                  ? 'bg-ui-fill-amber-950/60 border-ui-line-amber-700 text-ui-ink-amber-400'
-                  : 'bg-ui-raised border-ui-line text-ui-body'
-              }`}>
-                <span className="block text-2xl font-black">{score}%</span>
-                <span className="text-[0.625rem] font-semibold uppercase tracking-wider">Overall Fit</span>
-              </div>
-            )}
+            <FitScore score={analysis.suitability_score} />
           </div>
         </div>
       </div>
@@ -271,20 +247,7 @@ export const ImportJobAnalysisStep: React.FC<ImportJobAnalysisStepProps> = ({
       ) : (
         /* Legacy Fallback Presentation */
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-3">
-            <div className="bg-ui-page/80 p-3 rounded-xl border border-ui-line-soft text-center">
-              <span className="text-[0.6875rem] text-ui-muted block mb-1">Technical Stack</span>
-              <span className="text-sm font-bold text-ui-ink-amber-400">{analysis.technical_fit_score || score || 85}%</span>
-            </div>
-            <div className="bg-ui-page/80 p-3 rounded-xl border border-ui-line-soft text-center">
-              <span className="text-[0.6875rem] text-ui-muted block mb-1">Domain & Scope</span>
-              <span className="text-sm font-bold text-ui-ink-amber-400">{analysis.domain_fit_score || score || 90}%</span>
-            </div>
-            <div className="bg-ui-page/80 p-3 rounded-xl border border-ui-line-soft text-center">
-              <span className="text-[0.6875rem] text-ui-muted block mb-1">Work Eligibility</span>
-              <span className="text-sm font-bold text-ui-ink-emerald-400">{analysis.eligibility_fit_score || 100}%</span>
-            </div>
-          </div>
+          <FitBreakdown analysis={analysis} />
 
           {analysis.suitability_reason && (
             <div className="bg-ui-page/60 p-3.5 rounded-xl border border-ui-line-soft">

@@ -1,6 +1,9 @@
+import { FitScore } from './FitScore';
 import React, { useState } from 'react';
 import { Search, MapPin, DollarSign, Building2, Briefcase, Sparkles, Plus } from 'lucide-react';
 import type { Job } from '../types';
+import { Discovery } from './Discovery';
+import type { Listing } from '../lib/discovery';
 import { sortCards, type CardSort } from '../lib/sortCards';
 
 interface SavedJobsViewProps {
@@ -8,6 +11,7 @@ interface SavedJobsViewProps {
   onSelectJob: (jobId: string) => void;
   onStartApplication?: (jobId: string) => void;
   onOpenImport?: () => void;
+  onPrepare: (listing: Listing) => void;
   isLoading: boolean;
 }
 
@@ -15,6 +19,7 @@ export const SavedJobsView: React.FC<SavedJobsViewProps> = ({
   jobs,
   onSelectJob,
   onOpenImport,
+  onPrepare,
   isLoading,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -92,6 +97,7 @@ export const SavedJobsView: React.FC<SavedJobsViewProps> = ({
         </div>
       </div>
 
+      <Discovery revision={jobs} open={onSelectJob} prepare={onPrepare} />
       {/* Grid of Jobs */}
       {isLoading ? (
         <div className="flex items-center justify-center h-64 text-ui-muted">
@@ -132,40 +138,6 @@ export const SavedJobsView: React.FC<SavedJobsViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredJobs.map((job) => {
             const salary = formatSalary(job);
-            const triageBadge = (() => {
-              let decision: string | null = null;
-              if (job.analysis_json) {
-                try {
-                  const parsed = typeof job.analysis_json === 'string' ? JSON.parse(job.analysis_json) : job.analysis_json;
-                  decision = parsed?.triage?.decision || null;
-                } catch {
-                  // ignore parse error
-                }
-              }
-              if (!decision && job.suitability_score !== undefined && job.suitability_score !== null) {
-                const s = job.suitability_score;
-                if (s >= 90) decision = 'STRONG_KNOCK';
-                else if (s >= 75) decision = 'SELECTIVE_APPLY';
-                else if (s >= 60) decision = 'HIGH_RISK_LOW_ROI';
-                else decision = 'HARD_PASS';
-              }
-              if (!decision) return null;
-
-              switch (decision) {
-                case 'STRONG_KNOCK':
-                  return { label: 'STRONG KNOCK', icon: '🎯', style: 'bg-ui-fill-emerald-950/80 text-ui-ink-emerald-400 border-ui-line-emerald-700/70' };
-                case 'SELECTIVE_APPLY':
-                  return { label: 'SELECTIVE APPLY', icon: '⚡', style: 'bg-ui-fill-amber-950/80 text-ui-ink-amber-400 border-ui-line-amber-700/70' };
-                case 'HIGH_RISK_LOW_ROI':
-                  return { label: 'HIGH RISK', icon: '⚠️', style: 'bg-ui-fill-rose-950/80 text-ui-ink-rose-400 border-ui-line-rose-800/70' };
-                case 'HARD_PASS':
-                case 'DO_NOT_APPLY':
-                  return { label: 'HARD PASS', icon: '⛔', style: 'bg-ui-panel text-ui-muted border-ui-line' };
-                default:
-                  return { label: decision.replace(/_/g, ' '), icon: '📋', style: 'bg-ui-raised text-ui-body border-ui-line' };
-              }
-            })();
-
             const tacticalThesis = (() => {
               if (job.analysis_json) {
                 try {
@@ -185,7 +157,6 @@ export const SavedJobsView: React.FC<SavedJobsViewProps> = ({
                 className="group relative bg-ui-panel border border-ui-line-soft hover:border-ui-line-amber-500/50 hover:shadow-xl hover:shadow-amber-950/20 rounded-2xl p-5 transition-all cursor-pointer flex flex-col justify-between"
               >
                 <div>
-                  {/* Top Bar: Company & Triage Verdict */}
                   <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                     <div className="flex min-w-0 max-w-full items-center gap-2">
                       <div className="h-8 w-8 shrink-0 rounded-lg bg-ui-raised flex items-center justify-center text-ui-body border border-ui-line">
@@ -196,12 +167,7 @@ export const SavedJobsView: React.FC<SavedJobsViewProps> = ({
                       </span>
                     </div>
 
-                    {triageBadge && (
-                      <span className={`flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border shadow-sm ${triageBadge.style}`}>
-                        <span>{triageBadge.icon}</span>
-                        <span>{triageBadge.label}</span>
-                      </span>
-                    )}
+                    <FitScore score={job.suitability_score} />
                   </div>
 
                   {/* Title */}

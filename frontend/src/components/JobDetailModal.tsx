@@ -1,3 +1,4 @@
+import { FitScore } from './FitScore';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -278,34 +279,13 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
             </div>
           ) : (
             <div className="min-w-0 w-full break-words">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-ui-body flex items-center gap-1.5">
                     <Building2 className="h-4 w-4 text-ui-ink-amber-500" />
                     {job.company}
                   </span>
-                  {(() => {
-                    const decision = parsedAnalysis?.triage?.decision || (
-                      activeJob?.suitability_score !== undefined && activeJob?.suitability_score !== null
-                        ? (activeJob.suitability_score >= 90 ? 'STRONG_KNOCK' : activeJob.suitability_score >= 75 ? 'SELECTIVE_APPLY' : activeJob.suitability_score >= 60 ? 'HIGH_RISK_LOW_ROI' : 'HARD_PASS')
-                        : null
-                    );
-                    if (!decision) return null;
-                    const config = {
-                      STRONG_KNOCK: { label: 'STRONG KNOCK', icon: '🎯', style: 'bg-ui-fill-emerald-950/80 text-ui-ink-emerald-400 border-ui-line-emerald-700/70' },
-                      SELECTIVE_APPLY: { label: 'SELECTIVE APPLY', icon: '⚡', style: 'bg-ui-fill-amber-950/80 text-ui-ink-amber-400 border-ui-line-amber-700/70' },
-                      HIGH_RISK_LOW_ROI: { label: 'HIGH RISK', icon: '⚠️', style: 'bg-ui-fill-rose-950/80 text-ui-ink-rose-400 border-ui-line-rose-800/70' },
-                      HARD_PASS: { label: 'HARD PASS', icon: '⛔', style: 'bg-ui-panel text-ui-muted border-ui-line' },
-                      DO_NOT_APPLY: { label: 'HARD PASS', icon: '⛔', style: 'bg-ui-panel text-ui-muted border-ui-line' },
-                    }[decision] || { label: decision.replace(/_/g, ' '), icon: '📋', style: 'bg-ui-raised text-ui-body border-ui-line' };
-
-                    return (
-                      <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1.5 shadow-sm ${config.style}`}>
-                        <span>{config.icon}</span>
-                        <span>{config.label}</span>
-                      </span>
-                    );
-                  })()}
+                  <FitScore score={activeJob?.suitability_score} />
                 </div>
 
                 {job.application && <span className="text-xs text-ui-body">Stage: {job.application.current_stage === 'knocked' ? 'Contacted' : job.application.current_stage.replaceAll('_', ' ')}</span>}

@@ -1,3 +1,4 @@
+import { FitScore } from './FitScore';
 import React, { useState, useEffect } from 'react';
 import { Search, MapPin, Building2, Clock, ExternalLink, ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
 import type { KanbanCard } from '../types';
@@ -306,40 +307,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                                 )}
 
                                 <div className="flex items-center gap-2">
-                                  {(() => {
-                                    let decision: string | null = null;
-                                    if (card.analysis_json) {
-                                      try {
-                                        const parsed = typeof card.analysis_json === 'string' ? JSON.parse(card.analysis_json) : card.analysis_json;
-                                        decision = parsed?.triage?.decision || null;
-                                      } catch {
-                                        // ignore
-                                      }
-                                    }
-                                    if (!decision && card.suitability_score !== undefined && card.suitability_score !== null) {
-                                      const s = card.suitability_score;
-                                      if (s >= 90) decision = 'STRONG_KNOCK';
-                                      else if (s >= 75) decision = 'SELECTIVE_APPLY';
-                                      else if (s >= 60) decision = 'HIGH_RISK_LOW_ROI';
-                                      else decision = 'HARD_PASS';
-                                    }
-                                    if (!decision) return null;
-
-                                    const badge = {
-                                      STRONG_KNOCK: { label: 'STRONG', icon: '🎯', style: 'text-ui-ink-emerald-400 bg-ui-fill-emerald-950/80 border-ui-line-emerald-800/70' },
-                                      SELECTIVE_APPLY: { label: 'SELECTIVE', icon: '⚡', style: 'text-ui-ink-amber-400 bg-ui-fill-amber-950/80 border-ui-line-amber-800/70' },
-                                      HIGH_RISK_LOW_ROI: { label: 'HIGH RISK', icon: '⚠️', style: 'text-ui-ink-rose-400 bg-ui-fill-rose-950/80 border-ui-line-rose-800/70' },
-                                      HARD_PASS: { label: 'PASS', icon: '⛔', style: 'text-ui-muted bg-ui-panel border-ui-line' },
-                                      DO_NOT_APPLY: { label: 'PASS', icon: '⛔', style: 'text-ui-muted bg-ui-panel border-ui-line' },
-                                    }[decision] || { label: decision.replace(/_/g, ' '), icon: '📋', style: 'text-ui-muted bg-ui-raised border-ui-line' };
-
-                                    return (
-                                      <span className={`text-[0.625rem] font-bold px-1.5 py-0.5 rounded border flex items-center gap-1 shadow-sm ${badge.style}`} title={`Triage Verdict: ${decision.replace(/_/g, ' ')}`}>
-                                        <span>{badge.icon}</span>
-                                        <span>{badge.label}</span>
-                                      </span>
-                                    );
-                                  })()}
+                                  <FitScore score={card.suitability_score} />
                                   {card.job_url && (
                                     <a
                                       href={card.job_url}

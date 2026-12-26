@@ -2,7 +2,7 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, Field, StrictBool
 
 from ..ai.analyzer import analyze_job_posting
 from ..ai.codex import CodexError
@@ -10,6 +10,7 @@ from ..ai.gemini import GeminiError
 from ..ai.provider import require_ai_client
 from ..clock import utc_now
 from ..database import get_db
+from ..services.discovery import Catalog
 from ..services.posting import posting_key
 from ..services.posting_facts import PostingInput
 from ..services.ingestion import FetchedJobText, fetch_url_page, fetch_url_text
@@ -42,6 +43,34 @@ class ImportConfirmedJobRequest(BaseModel):
     posting_facts: PostingInput | None = None
     source: str = "direct_import"
     run_recon: StrictBool = False
+    # Omitted for legacy clients. The UI passes [] to request a guarded save.
+    reviewed_matches: list[dict] | None = None
+
+
+class Listing(BaseModel):
+    job_url: str = Field(max_length=4096)
+    title: str = Field(default="", max_length=300)
+    company: str = Field(default="", max_length=300)
+    location: str = Field(default="", max_length=300)
+
+
+class DiscoveryRequest(BaseModel):
+    listings: list[Listing] | None = Field(default=None, min_length=1, max_length=50)
+    query: str = Field(default="", max_length=300)
+    stage: str = ""
+    duplicates_only: bool = False
+    offset: int = Field(default=0, ge=0)
+
+
+@router.post("/discovery")
+def discover(req: DiscoveryRequest):
+    """Compare pasted listings or search local history without fetching or saving."""
+    with get_db() as conn:
+        conn.execute("BEGIN")
+        catalog = Catalog(conn, descriptions=req.listings is None)
+        if req.listings is not None:
+            return {"results": catalog.compare([row.model_dump() for row in req.listings])}
+        return catalog.search(req.query, req.stage, req.duplicates_only, req.offset)
 
 
 class FetchUrlRequest(BaseModel):
@@ -93,20 +122,32 @@ def import_job(req: ImportConfirmedJobRequest, background_tasks: BackgroundTasks
 
     posting_url = (req.job_url or "").strip() or None
     with get_db() as conn:
-        if posting_url:
+        if posting_url or req.reviewed_matches is not None:
             # Reserve the writer before checking, so concurrent retries see the winner.
-            conn.create_function("posting_key", 1, posting_key, deterministic=True)
             conn.execute("BEGIN IMMEDIATE")
+        if posting_url:
+            conn.create_function("posting_key", 1, posting_key, deterministic=True)
             existing = conn.execute("""
                 SELECT j.*, a.id AS application_id FROM jobs j
-                JOIN applications a ON a.job_id = j.id
+                LEFT JOIN applications a ON a.job_id = j.id
                 WHERE j.job_url IS NOT NULL AND posting_key(j.job_url) = ?
-                ORDER BY j.rowid LIMIT 1
+                ORDER BY a.id IS NULL, j.rowid LIMIT 1
             """, (posting_key(posting_url),)).fetchone()
             if existing is not None:
                 job = dict(existing)
                 app_id = job.pop("application_id")
-                return {"ok": True, "job": job, "application_id": app_id}
+                result = {"ok": True, "job": job, "application_id": app_id}
+                if req.reviewed_matches is not None:
+                    result["reused"] = True
+                return result
+
+        if req.reviewed_matches is not None:
+            matches = Catalog(conn).matches({"job_url": posting_url, "title": req.title,
+                                              "company": req.company, "location": req.location})
+            # The same job may have progressed since preview. Compare what was
+            # shown, including stage, submission date and reasons, inside the lock.
+            if matches and matches != req.reviewed_matches:
+                raise HTTPException(status_code=409, detail={"matches": matches})
 
         conn.execute("""
             INSERT INTO jobs (

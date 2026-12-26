@@ -62,7 +62,16 @@ def _skill_demand(postings):
                        for key in sorted(jobs, key=lambda k: (-len(jobs[k]), k))]}
 
 
-def daily_shortlist(conn):
+def daily_shortlist(conn, applied_ids):
+    postings = defaultdict(list)
+
+    def include_skills(job, analysis):
+        # Use the original listing where available. Unlinked imports remain distinct.
+        url = next((link for link in (job['job_url'], job['application_url'])
+                    if link and valid_destination(link)), None)
+        identity = posting_key(url) if url else ('job', job['id'])
+        postings[identity].append((job['id'], analysis or {}))
+
     submitted, applied_stage = set(), set()
     for row in conn.execute("""
         SELECT application_id, event_type, metadata FROM timeline_events
@@ -84,6 +93,8 @@ def daily_shortlist(conn):
     """):
         if (job['applied_date'] or '').strip() or job['app_id'] in submitted:
             previous.update(posting_keys(job))
+            if job['id'] in applied_ids:
+                include_skills(job, _analysis(job['analysis_json']))
             continue
         if job['app_id'] in applied_stage:
             uncertain.update(posting_keys(job))
@@ -95,7 +106,6 @@ def daily_shortlist(conn):
         candidates.append((job, keys))
 
     ranked, review = [], []
-    postings = defaultdict(list)
     for job, keys in candidates:
         score = job['suitability_score']
         issues, missing = [], []
@@ -120,9 +130,7 @@ def daily_shortlist(conn):
             missing.append('pay')
         # Prefer the listing over a potentially shared employer application form.
         if not set(issues).intersection({'previous_submission', 'check_history', 'dealbreaker', 'high_risk'}):
-            url = job['job_url'] if valid_destination(job['job_url'] or '') else job['application_url']
-            if url and valid_destination(url):
-                postings[posting_key(url)].append((job['id'], analysis or {}))
+            include_skills(job, analysis)
         imported = event_day(job['created_at'])
         (review if issues else ranked).append({
             'job_id': job['id'], 'company': job['company'], 'title': job['title'],

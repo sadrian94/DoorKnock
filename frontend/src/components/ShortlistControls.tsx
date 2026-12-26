@@ -124,7 +124,7 @@ export function loadStatuses(): Map<string, SkillStatus> {
 }
 
 export function SkillReview({ demand, roles, onSelectJob }: {
-  demand: SkillDemand; roles: ShortlistRole[]; onSelectJob: (id: string) => void;
+  demand: SkillDemand; roles: Pick<ShortlistRole, 'job_id' | 'title' | 'company'>[]; onSelectJob: (id: string) => void;
 }) {
   const [skills, setSkills] = useState(loadStatuses);
   const [error, setError] = useState(false);
@@ -144,7 +144,7 @@ export function SkillReview({ demand, roles, onSelectJob }: {
   const rows = demand.skills.filter(skill => filter === 'all' || (skills.get(skill.key) ?? 'unreviewed') === filter);
   return <details className="mt-3 border-t border-ui-line-soft text-xs text-ui-body">
     <summary className="cursor-pointer py-3 text-sm font-medium">Skill gaps · {demand.skills.filter(s => s.job_ids.length >= 2).length} recurring skills</summary>
-    <p className="leading-5 text-ui-muted">Required skills available for {demand.covered} of {demand.postings} distinct target listings. Counts use saved analysis. Review each skill yourself. Your notes stay in this browser and never update verified experience.</p>
+    <p className="leading-5 text-ui-muted">Required skills found for {demand.covered} of {demand.postings} listings across all time. Includes eligible saved jobs and dated applications, even after closure. Repeated listing links count once. Mark your own evidence below. These notes stay in this browser.</p>
     {error && <p role="alert">Browser storage unavailable. Your last change was not saved.</p>}
     {demand.skills.length > 0 && <label className="my-3 block max-w-xs">Show skills<select className={input} value={filter} onChange={e => { setFilter(e.target.value); setLimit(8); }}>
       <option value="all">All skills</option>{Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

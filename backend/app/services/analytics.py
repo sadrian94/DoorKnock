@@ -70,6 +70,22 @@ def _resume_groups(groups):
                'fingerprint': label if published else None}
 
 
+def _score_breakdown(rows, today, *, first_month):
+    bands = {key: {'applications': 0, 'interviews': 0} for key in ('90–100', '75–89', 'Below 75', 'Unknown')}
+    pending = fallback = 0
+    for day, interview, score, current in rows:
+        if first_month and (today - day).days < 30:
+            pending += 1
+            continue
+        band = ('Unknown' if not isinstance(score, (int, float)) or not 0 <= score <= 100
+                else '90–100' if score >= 90 else '75–89' if score >= 75 else 'Below 75')
+        fallback += int(current and band != 'Unknown')
+        bands[band]['applications'] += 1
+        if interview and (not first_month or (interview - day).days < 30):
+            bands[band]['interviews'] += 1
+    return {'bands': bands, 'pending': pending, 'current_score_fallback': fallback}
+
+
 def application_analytics(conn, applications, today: date) -> dict:
     """Group by recorded application day; count later recorded outcomes per application."""
     scores = {}
@@ -79,8 +95,8 @@ def application_analytics(conn, applications, today: date) -> dict:
     counts = dict(interview=0, completed=0, reply=0, rejection=0)
     eligible = []
     reviews = []
-    bands = {key: {'applications': 0, 'interviews': 0} for key in ('90–100', '75–89', 'Below 75', 'Unknown')}
-    pending = fallback = 0
+    score_rows = []
+    pending = 0
     milestones = defaultdict(lambda: defaultdict(set))
     events = conn.execute('''
         SELECT application_id, event_type, to_stage, occurred_at, metadata
@@ -137,22 +153,18 @@ def application_analytics(conn, applications, today: date) -> dict:
         if ((stage in INTERVIEW_STAGES and not first.get('interview')) or
                 ((stage == 'offer' or outcome in OFFER_OUTCOMES) and not first.get('offer'))):
             legacy_progress += 1
-        # Compare only complete windows, counting days 0 through 29.
+        key = (app['id'], applied_day)
+        score_rows.append((applied_day, first.get('interview'), scores.get(key, app['suitability_score']),
+                           key not in scores))
+        # Weekly resume comparisons still use complete windows, counting days 0 through 29.
         if (today - applied_day).days < 30:
             pending += 1
         else:
-            key = (app['id'], applied_day)
-            score = scores.get(key, app['suitability_score'])
-            fallback += int(key not in scores and score is not None)
-            band = ('Unknown' if not isinstance(score, (int, float)) or not 0 <= score <= 100
-                    else '90–100' if score >= 90 else '75–89' if score >= 75 else 'Below 75')
-            bands[band]['applications'] += 1
             eligible.append(applied_day)
             reached = {name for name in counts if first.get(name) and (first[name] - applied_day).days < 30}
             for name in reached:
                 counts[name] += 1
             interviewed = 'interview' in reached
-            bands[band]['interviews'] += int(interviewed)
             choices = selections.get(key, set())
             files = {identity for identity, _ in choices}
             group = resume_groups[next(iter(files)) if len(files) == 1 else 'unknown']
@@ -167,9 +179,15 @@ def application_analytics(conn, applications, today: date) -> dict:
         })
 
     cohorts = {}
+    score_by_range = {}
     for key, days in (('30d', 30), ('90d', 90), ('all', None)):
         start = today - timedelta(days=days - 1) if days else None
         cohort = [(day, first) for day, first in submitted if start is None or day >= start]
+        rows = [row for row in score_rows if start is None or row[0] >= start]
+        score_by_range[key] = {
+            'to_date': _score_breakdown(rows, today, first_month=False),
+            'first_month': _score_breakdown(rows, today, first_month=True),
+        }
         times = [(first['interview'] - day).days for day, first in cohort if first.get('interview')]
         cohorts[key] = {
             'start_date': start.isoformat() if start else None,
@@ -177,6 +195,7 @@ def application_analytics(conn, applications, today: date) -> dict:
             'with_interview': len(times),
             'with_completed_interview': sum(first.get('completed') is not None for _, first in cohort),
             'with_offer': sum(first.get('offer') is not None for _, first in cohort),
+            'with_rejection': sum(first.get('rejection') is not None for _, first in cohort),
             'median_days_to_interview': median(times) if times else None,
         }
     return {
@@ -188,7 +207,8 @@ def application_analytics(conn, applications, today: date) -> dict:
             'pending': pending, 'missing_dates': missing_dates,
             'resumes': list(_resume_groups(resume_groups)),
         },
-        'score_window': {'bands': bands, 'pending': pending, 'current_score_fallback': fallback},
+        'score_by_range': score_by_range,
+        'score_window': score_by_range['all']['first_month'],
         'record_reviews': reviews,
         'cohorts': cohorts,
         'records': sorted(records, key=lambda row: (row['applied_date'], row['job_id']), reverse=True),

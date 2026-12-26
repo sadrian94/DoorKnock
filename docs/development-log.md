@@ -4,7 +4,7 @@ Updated 2026-12-26 · [Roadmap](roadmap.md) · [Project guide](../README.md)
 
 ## Release state
 
-The latest verified local snapshot is **35bd14f**. The last confirmed GitHub main revision is **7dc16b4**. The later commits were made in separate local checkouts because the original Git metadata was read-only. The working files in the original checkout include changes beyond its HEAD. Do not use its branch indicator alone to determine release status.
+The latest verified local snapshot is **77ab126**. The last confirmed GitHub main revision at the previous push attempt was **7dc16b4**. The later commits were made in separate local checkouts because the original Git metadata was read-only. The working files in the original checkout include changes beyond its HEAD. Do not use its branch indicator alone to determine release status.
 
 | Work | Commit | Delivery | Backend / frontend tests at that milestone |
 | --- | --- | --- | --- |
@@ -12,12 +12,30 @@ The latest verified local snapshot is **35bd14f**. The last confirmed GitHub mai
 | Round 2 | Included in cc6d6ba | Local | 360 / 42 |
 | Round 3 | cc6d6ba | Local 2026-12-26 | 380 / 43 |
 | Round 4 | 35bd14f | Local 2026-12-26 | 385 / 45 |
-| Round 5 P0 | Uncommitted | Working tree 2026-12-26 | 105 targeted / 47 |
-| Round 5 P1 | Uncommitted | Working tree 2026-12-26 | 393 / 52 |
-| Round 5 P2 | Uncommitted | Working tree 2026-12-26 | 36 form tests / 57 frontend, full backend result unavailable |
-| Round 5.5 | Uncommitted | Working tree 2026-12-26 | 408 in six groups / 57 |
+| Round 5 P0 | Included in 77ab126 | Local | 105 targeted / 47 |
+| Round 5 P1 | Included in 77ab126 | Local | 393 / 52 |
+| Round 5 P2 | Included in 77ab126 | Local | 36 form tests / 57 frontend, full backend result unavailable |
+| Round 5.5 | 77ab126 | Local 2026-12-26 | 408 in six groups / 57 |
+| Round 6 | Uncommitted | Working tree 2026-12-26 | 422 in seven groups / 59 |
 
 Counts describe separate runs and must not be added across rounds. Round 2 and Round 3 share one commit. The Typst literal tilde fix c9c6a8f preceded Round 1.
+
+## Dashboard follow-up — 2026-12-26
+
+- Job cards, import previews and job details show numeric fit scores. The same colors identify ranges in Analytics. Missing scores remain unscored. Explicit dealbreakers and shortlist review checks remain in place.
+- Skill gaps combines eligible saved jobs and dated applications across all stages. It uses structured requirements, groups repeated listing links and links each skill back to its source jobs. No personal skill is inferred from frequency.
+- Application conversions includes confirmed rejection with a drill-down to the underlying records. The main dashboard drops the separate first-month panel. Weekly review retains an expandable file comparison based on confirmed submissions.
+- Interview rate by fit score uses the selected submission range and outcomes recorded through today. For longer ranges, an optional comparison limits outcomes to the first 30 days and excludes newer applications. The original score snapshot takes precedence over a later rematch.
+
+## Round 6 — Local discovery and duplicate review
+
+**Saved → Job discovery** searches stored descriptions and job metadata across stages in pages of 20. Possible duplicates show up to five related records per search result. A separate comparison accepts up to 50 public HTTPS links, optionally with tab-separated title, company and location. It checks stored jobs and preceding rows without fetching or importing them.
+
+**Matching** uses the existing listing URL rules, shared application links, selected requisition identifiers and normalized employer plus title. Different locations remain visible. These signals cannot confirm availability, submission or two roles being identical. No records are merged or deleted.
+
+**Import** reuses an exact listing URL. Both UI save paths send an empty `reviewed_matches` list initially. A 409 returns the current matches. After explicit confirmation, the UI sends those summaries back under the same field. The transaction checks stage, submission date, reasons and displayed details again. Legacy callers omitting the field keep their existing URL-only behavior. No schema change or new provider is required.
+
+**Verification** used synthetic data and Chrome at 375 and 1280 pixels. The production build and 59 frontend tests passed. Automatic review stopped a combined `uv run pytest tests` run after detecting an attempted Visual Studio telemetry connection. A retry was stopped. All 35 Python test modules were then run in seven disjoint groups with outbound connections restricted, including the privacy guard. Existing import retry tests caught an extra response field, now limited to callers requesting duplicate review.
 
 ## Round 5.5 — Stability and reliability
 

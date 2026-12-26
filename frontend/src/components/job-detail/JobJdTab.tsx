@@ -1,3 +1,4 @@
+import { FitBreakdown } from '../FitScore';
 import React from 'react';
 import {
   AlertTriangle,
@@ -42,25 +43,6 @@ export const JobJdTab: React.FC<JobJdTabProps> = ({
                 <RefreshCw className={`h-3 w-3 ${isRematching ? 'animate-spin text-ui-ink-amber-400' : ''}`} />
                 <span>{isRematching ? 'Analyzing…' : hasAnalysis ? 'Rematch Analysis' : 'Analyze Match'}</span>
               </button>
-              {parsedAnalysis?.triage ? (
-                <span className={`text-xs font-bold px-2.5 py-1 rounded-full border flex items-center gap-1.5 ${
-                  parsedAnalysis.triage.decision === 'STRONG_KNOCK'
-                    ? 'bg-ui-fill-emerald-950/80 text-ui-ink-emerald-400 border-ui-line-emerald-700/70'
-                    : parsedAnalysis.triage.decision === 'SELECTIVE_APPLY'
-                    ? 'bg-ui-fill-amber-950/80 text-ui-ink-amber-400 border-ui-line-amber-700/70'
-                    : parsedAnalysis.triage.decision === 'HIGH_RISK_LOW_ROI'
-                    ? 'bg-ui-fill-rose-950/80 text-ui-ink-rose-400 border-ui-line-rose-800/70'
-                    : 'bg-ui-panel text-ui-muted border-ui-line'
-                }`}>
-                  <span>{parsedAnalysis.triage.decision === 'STRONG_KNOCK' ? '🎯' : parsedAnalysis.triage.decision === 'SELECTIVE_APPLY' ? '⚡' : parsedAnalysis.triage.decision === 'HIGH_RISK_LOW_ROI' ? '⚠️' : '⛔'}</span>
-                  <span>{parsedAnalysis.triage.decision.replace(/_/g, ' ')}</span>
-                </span>
-              ) : activeJob.suitability_score !== undefined && activeJob.suitability_score !== null && (
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-ui-panel text-ui-body border border-ui-line flex items-center gap-1.5">
-                  <span>{activeJob.suitability_score >= 90 ? '🎯' : activeJob.suitability_score >= 75 ? '⚡' : '⚠️'}</span>
-                  <span>{activeJob.suitability_score >= 90 ? 'STRONG KNOCK' : activeJob.suitability_score >= 75 ? 'SELECTIVE APPLY' : 'HIGH RISK'}</span>
-                </span>
-              )}
             </div>
           </div>
 
@@ -161,28 +143,7 @@ export const JobJdTab: React.FC<JobJdTabProps> = ({
           ) : (
             /* Legacy 3-Dimensional & Checklist View */
             <div className="space-y-4">
-              {parsedAnalysis && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="bg-ui-page/60 p-3 rounded-lg border border-ui-line-soft text-center">
-                    <div className="text-[0.6875rem] text-ui-muted uppercase font-medium">Technical Fit</div>
-                    <div className="text-lg font-bold text-ui-ink-emerald-400 mt-0.5">
-                      {parsedAnalysis.technical_fit_score ? `${Math.round(parsedAnalysis.technical_fit_score)}%` : 'N/A'}
-                    </div>
-                  </div>
-                  <div className="bg-ui-page/60 p-3 rounded-lg border border-ui-line-soft text-center">
-                    <div className="text-[0.6875rem] text-ui-muted uppercase font-medium">Domain Fit</div>
-                    <div className="text-lg font-bold text-ui-ink-blue-400 mt-0.5">
-                      {parsedAnalysis.domain_fit_score ? `${Math.round(parsedAnalysis.domain_fit_score)}%` : 'N/A'}
-                    </div>
-                  </div>
-                  <div className="bg-ui-page/60 p-3 rounded-lg border border-ui-line-soft text-center">
-                    <div className="text-[0.6875rem] text-ui-muted uppercase font-medium">Work Auth / Eligibility</div>
-                    <div className="text-lg font-bold text-ui-ink-amber-400 mt-0.5">
-                      {parsedAnalysis.eligibility_fit_score ? `${Math.round(parsedAnalysis.eligibility_fit_score)}%` : 'N/A'}
-                    </div>
-                  </div>
-                </div>
-              )}
+              {parsedAnalysis && <FitBreakdown analysis={parsedAnalysis} />}
 
               {(activeJob.suitability_reason || parsedAnalysis?.suitability_reason) && (
                 <div>

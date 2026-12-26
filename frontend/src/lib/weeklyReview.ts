@@ -50,7 +50,7 @@ export function weeklyReview(data: DashboardSummary, statuses: ReadonlyMap<strin
   const demand = data.shortlist?.demand;
   const skills = (demand?.skills ?? []).filter(skill => skill.job_ids.length >= 2)
     .map(skill => ({ ...skill, status: statuses.get(skill.key) ?? 'unreviewed' }));
-  const related = new Map([...(data.shortlist?.ranked ?? []), ...(data.shortlist?.review ?? [])]
+  const related = new Map([...records, ...(data.shortlist?.ranked ?? []), ...(data.shortlist?.review ?? [])]
     .map(role => [role.job_id, role]));
   function focus() {
     const skill = skills.find(s => s.status === 'missing' || s.status === 'gap');

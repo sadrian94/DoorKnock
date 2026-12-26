@@ -2,7 +2,7 @@
 
 Updated 2026-12-26 · [Development log](development-log.md) · [Workflow](../workflow.md)
 
-**Round 5 P0 through P2 and Round 5.5 are implemented locally.** Dashboard includes first-month outcomes, resume results, a daily shortlist, optional ranking preferences, skill review and an on-demand weekly review. The next proposal is job discovery and duplicate review. Start with local comparisons before connecting any additional sources.
+**Round 6 local discovery and duplicate review are implemented.** Start in Saved to compare incoming links. Dashboard shows daily priorities, skill requirements from saved and applied jobs, and conversions by application date. Open Weekly review for submitted resume results.
 
 ## Before the next release
 
@@ -19,7 +19,7 @@ Help the applicant decide which saved roles deserve attention and measure whethe
 
 | Measure | Definition | Guardrail |
 | --- | --- | --- |
-| Interviews per 100 applications | 100 × distinct submitted applications reaching a first interview milestone within 30 days / distinct eligible submitted applications | Use a fully observed 30-day cohort. Show counts, exclusions and completed interviews separately. Multiple rounds count once. |
+| Interviews per 100 applications | 100 × applications reaching an interview milestone by today / dated submissions in the selected range | Count multiple rounds once. Optionally compare days 0–29 for applications with at least 30 full days of history. |
 | Active minutes per interview | Total confirmed preparation and application minutes for the measured cohort / applications reaching interview | No verified effort history yet. Show unavailable until coverage is sufficient. Elapsed days to interview measure waiting time. |
 | Reply and rejection rates | Distinct submitted applications with the relevant confirmed event / eligible submissions in the same window | Separate acknowledgements from substantive replies. Silence is not rejection. A reply and a rejection can both occur. |
 
@@ -77,10 +77,17 @@ Each group averages only known, selected criteria. Divide the earned points by t
 - [x] Enable first-time analysis from an eligible description or brief. Refresh the shortlist after analysis and disclose the evidence shared with the AI provider.
 - [x] Verify all 34 Python test modules in isolated groups, the frontend suite and production build. See the [development log](development-log.md) for limits.
 
+## Round 6 — Local discovery and duplicate review
+
+- [x] Search all job stages, including archived records, with title, employer, location, source and description keywords.
+- [x] Compare up to 50 pasted listings against local history and earlier rows. Separate invalid links, repeated URLs, existing listings, potential matches and listings with no match.
+- [x] Explain match reasons, show submission history and open the original record. Leave similar roles separate unless the existing URL already identifies a record.
+- [x] Check again during direct and analyzed imports. Require fresh review when a matching record's visible details change.
+- [ ] Evaluate additional discovery sources separately. Confirm source permissions and validate rankings before adding automated collection.
+
 ## Later proposals
 
 | Round | Focus | Dependency |
 | --- | --- | --- |
-| 6 | Job discovery and deduplication | Validated ranking and explicit source permissions |
 | 7 | Interview preparation and feedback | Verified experience and confirmed interview context |
 | 8 | Coordinated career assistance | Auditable decisions and separate authorization for external actions |

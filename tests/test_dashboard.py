@@ -109,11 +109,11 @@ def test_dashboard_conversions_use_dated_cohorts_and_visible_history(tmp_path, m
     assert analytics["dated_records_with_unverified_milestones"] == 1
     assert analytics["cohorts"]["30d"] == {
         "start_date": "2026-04-01", "applications": 5, "with_interview": 2,
-        "with_completed_interview": 1, "with_offer": 0, "median_days_to_interview": 3.5,
+        "with_completed_interview": 1, "with_offer": 0, "with_rejection": 1, "median_days_to_interview": 3.5,
     }
     assert analytics["cohorts"]["90d"] == {
         "start_date": "2026-01-31", "applications": 6, "with_interview": 2,
-        "with_completed_interview": 1, "with_offer": 1, "median_days_to_interview": 3.5,
+        "with_completed_interview": 1, "with_offer": 1, "with_rejection": 1, "median_days_to_interview": 3.5,
     }
     assert analytics["cohorts"]["all"]["applications"] == 7
 
@@ -136,6 +136,12 @@ def test_equal_observation_windows_and_read_only_checks(tmp_path, monkeypatch):
         conn.commit()
     data = TestClient(app).get("/api/pipeline/dashboard").json()["analytics"]
     window = data["score_window"]
+    scores = data["score_by_range"]
+    assert scores["all"]["first_month"] == window
+    assert scores["90d"]["to_date"]["bands"]["75–89"] == {"applications": 2, "interviews": 1}
+    assert scores["30d"]["to_date"]["bands"]["75–89"] == {"applications": 1, "interviews": 0}
+    assert scores["30d"]["first_month"]["pending"] == 1
+    assert scores["90d"]["to_date"]["current_score_fallback"] == 2
     assert window["pending"] == window["current_score_fallback"] == 1
     assert window["bands"]["90–100"] == {"applications": 1, "interviews": 1}
     assert window["bands"]["75–89"] == {"applications": 1, "interviews": 0}

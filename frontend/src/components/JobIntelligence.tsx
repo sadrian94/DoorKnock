@@ -1,7 +1,8 @@
+import { FitScore } from './FitScore';
 import { ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
-import type { ApplicationAnalyticsRecord, DashboardSummary, OutcomeWindow, ShortlistRole } from '../types';
-import { outcomeRate, roleGuidance } from '../lib/jobIntelligence';
+import type { ApplicationAnalyticsRecord, DashboardSummary, ShortlistRole } from '../types';
+import { roleGuidance } from '../lib/jobIntelligence';
 import { ageDays, prioritize } from '../lib/priorities';
 import { loadPreferences, PostingEditor, PreferenceEditor, SkillReview } from './ShortlistControls';
 
@@ -9,8 +10,9 @@ const panel = 'dashboard-surface min-w-0 rounded-2xl border border-ui-line-soft 
 const disclosure = 'cursor-pointer py-3 text-sm font-medium text-ui-body hover:text-ui-heading';
 type OpenJob = { onSelectJob: (id: string) => void };
 
-export function DailyShortlist({ data: { ranked, review, demand }, onSelectJob, today, refresh }: OpenJob & {
+export function DailyShortlist({ data: { ranked, review, demand }, applied, onSelectJob, today, refresh }: OpenJob & {
   data: NonNullable<DashboardSummary['shortlist']>;
+  applied: ApplicationAnalyticsRecord[];
   today: string; refresh: () => void;
 }) {
   const [prefs, setPrefs] = useState(loadPreferences);
@@ -29,7 +31,7 @@ export function DailyShortlist({ data: { ranked, review, demand }, onSelectJob, 
         className="flex min-w-0 flex-1 flex-col items-start rounded-xl p-3 text-left hover:bg-ui-raised">
         <span className="flex w-full items-start justify-between gap-2">
           <span className="min-w-0 break-words">{role.company}</span>
-          {role.fit !== null && <span className="shrink-0 font-semibold tabular-nums text-ui-body">Fit {Number(role.fit.toFixed(1))}/100</span>}
+          <FitScore score={role.fit} />
         </span>
         <span className="mt-1 w-full break-words text-sm font-semibold text-ui-heading">{role.title}</span>
         <span className="mt-1 w-full break-words">{[role.location, role.workplace, facts?.industry].filter(Boolean).join(' · ')}</span>
@@ -69,64 +71,8 @@ export function DailyShortlist({ data: { ranked, review, demand }, onSelectJob, 
         <summary className={disclosure}>Needs review ({review.length})</summary>
         <div className={grid}>{review.map(role => roleCard(role))}</div>
       </details>}
-      {demand && <SkillReview demand={demand} roles={[...ranked, ...review]} onSelectJob={onSelectJob} />}
+      {demand && <SkillReview demand={demand} roles={[...ranked, ...review, ...applied]} onSelectJob={onSelectJob} />}
       {editing && <PostingEditor {...editing} today={today} onClose={() => setEditing(null)} refresh={refresh} />}
-    </section>
-  );
-}
-
-const resumeLabels = { external: 'External resume', none: 'No resume sent', unknown: 'Unconfirmed resume' };
-
-export function FirstMonth({ data, records, onSelectJob, displayDate }: OpenJob & {
-  data: OutcomeWindow;
-  records: ApplicationAnalyticsRecord[];
-  displayDate: (day: string) => string;
-}) {
-  const jobs = new Map(records.map(row => [row.job_id, row]));
-  const metrics = [
-    { label: 'Reached interview', count: data.interview },
-    { label: 'Completed interview', count: data.completed },
-    { label: 'Substantive reply', count: data.reply },
-    { label: 'Confirmed rejection', count: data.rejection },
-  ];
-  return (
-    <section className={panel} aria-labelledby="first-month-title">
-      <h3 id="first-month-title" className="font-semibold text-ui-heading">First 30 days after applying</h3>
-      <p className="mt-1 text-xs leading-5 text-ui-muted">
-        {data.first_date && data.last_date
-          ? <>{data.applications} {data.applications === 1 ? 'application' : 'applications'} submitted{' '}
-            {data.first_date === data.last_date ? 'on ' + displayDate(data.first_date)
-              : 'from ' + displayDate(data.first_date) + ' to ' + displayDate(data.last_date)} with 30 full days observed.</>
-          : 'No applications have a complete 30-day window yet.'}
-        {' '}Excluded {data.pending} recent and {data.missing_dates} with missing or invalid dates.
-      </p>
-      <dl className="my-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {metrics.map(({ label, count }) => <div key={label}>
-          <dt className="text-xs text-ui-muted">{label}</dt>
-          <dd className="mt-1 text-xl font-semibold tabular-nums text-ui-heading">{outcomeRate(count, data.applications)}</dd>
-          <dd className="text-xs tabular-nums text-ui-body">{count} of {data.applications}</dd>
-        </div>)}
-      </dl>
-      <p className="text-xs leading-5 text-ui-muted">Each application counts once per outcome through day 29. Scheduled interviews count as reached. Replies exclude acknowledgements and can overlap with rejections. Silence doesn’t count as rejection.</p>
-      <p className="mt-1 text-xs text-ui-muted">Active minutes per interview are unavailable without verified effort records.</p>
-      {data.resumes.length > 0 && <details className="mt-4 border-t border-ui-line-soft">
-        <summary className={disclosure}>Interview results by submitted resume</summary>
-        <p className="mb-2 text-xs leading-5 text-ui-muted">Identical files are grouped by fingerprint. Version numbers belong to individual jobs. Small samples and differences between roles make these results unreliable for choosing a winner.</p>
-        {data.resumes.map(group => <details key={group.jobs[0].job_id} className="border-t border-ui-line-soft text-xs text-ui-body">
-          <summary className="cursor-pointer py-3">
-            <span className="font-medium text-ui-heading">{group.kind === 'published' ? 'File ' + group.fingerprint : resumeLabels[group.kind]}</span>
-            <span className="ml-2 inline-block tabular-nums">{group.interviews} of {group.jobs.length} reached interview · {outcomeRate(group.interviews, group.jobs.length)}</span>
-          </summary>
-          {group.jobs.map(job => {
-            const record = jobs.get(job.job_id);
-            return record && <button key={job.job_id} onClick={() => onSelectJob(job.job_id)}
-              className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg p-2 text-left hover:bg-ui-raised">
-              <span className="min-w-0 break-words text-ui-heading">{record.company} · {record.title}</span>
-              <span>{job.version && job.version + ' · '}{displayDate(record.applied_date)} · {job.interview ? 'Reached interview' : 'No interview recorded'}</span>
-            </button>;
-          })}
-        </details>)}
-      </details>}
     </section>
   );
 }

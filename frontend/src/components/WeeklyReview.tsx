@@ -67,9 +67,9 @@ export function WeeklyReview({ data, onSelectJob, trigger, onClose }: {
             <p className="mt-3 text-ui-muted">Submission day through day 29. Small samples and different roles can shift rates sharply.</p>
           </section>
         </div>
-        {report.resumes.length > 0 && <section className={panel}>
-          <h4 className={heading}>Submitted resumes</h4>
-          <p className="mb-2 text-ui-muted">{range(report.mature)} · Interviews reached within 30 days. File results cannot establish cause.</p>
+        {report.resumes.length > 0 && <details className={panel}>
+          <summary className={heading + ' cursor-pointer'}>Interview results by submitted resume</summary>
+          <p className="mb-2 text-ui-muted">{range(report.mature)} · Interviews reached within 30 days. Only identical submitted files are grouped. A single result cannot establish which resume works best.</p>
           {report.resumes.map(group => <details key={group.jobs[0].job_id} className="border-t border-ui-line-soft">
             <summary className="cursor-pointer py-2">{group.kind === 'published' ? 'File ' + group.fingerprint : names[group.kind]}
               <span className="ml-2 inline-block font-semibold tabular-nums text-ui-heading">{group.interviews} of {group.jobs.length} reached interview</span>
@@ -79,10 +79,10 @@ export function WeeklyReview({ data, onSelectJob, trigger, onClose }: {
               return row && openJob(row);
             })}
           </details>)}
-        </section>}
+        </details>}
         {report.demand && <section className={panel}>
-          <h4 className={heading}>Current skill demand</h4>
-          <p className="mb-2 text-ui-muted">Saved analysis covers {report.demand.covered} of {report.demand.postings} target listings. This is a current snapshot.</p>
+          <h4 className={heading}>Skills in saved and applied jobs</h4>
+          <p className="mb-2 text-ui-muted">All time · Required skills found for {report.demand.covered} of {report.demand.postings} listings across eligible saved jobs and dated applications, including closed jobs.</p>
           {report.skills.length ? report.skills.slice(0, 5).map(skill => <details key={skill.key} className="border-t border-ui-line-soft">
             <summary className="cursor-pointer break-words py-2"><strong className="text-ui-heading">{skill.label}</strong> · {skill.job_ids.length} listings · {statuses[skill.status]}</summary>
             {skill.job_ids.map(id => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ApplicationAnalytics, ApplicationCohortRange, ApplicationMilestone } from '../types';
 import { DashboardWorkspace, workspaceButton } from './DashboardWorkspace';
+import { FitBand } from './FitScore';
 
 const ranges: { id: ApplicationCohortRange; label: string }[] = [
   { id: '30d', label: 'Last 30 days' },
@@ -18,6 +19,8 @@ export function ApplicationAnalyticsView({ data, displayDate, onSelectJob }: {
   const [range, setRange] = useState<ApplicationCohortRange>('90d');
   const [selection, setSelection] = useState<{ key: MilestoneKey; label: string; trigger: HTMLButtonElement } | null>(null);
   const cohort = data.cohorts[range];
+  const [equalWindow, setEqualWindow] = useState(false);
+  const scores = data.score_by_range?.[range][equalWindow ? 'first_month' : 'to_date'];
   const percent = (count: number, total: number) => total ? (count / total) * 100 : null;
   const formatPercent = (value: number | null) => value === null ? '—' : `${value.toFixed(1)}%`;
   const milestones: { key: MilestoneKey; label: string; count: number }[] = [
@@ -25,6 +28,7 @@ export function ApplicationAnalyticsView({ data, displayDate, onSelectJob }: {
     { key: 'interview', label: 'Reached interview', count: cohort.with_interview },
     { key: 'completed', label: 'Completed interview', count: cohort.with_completed_interview },
     { key: 'offer', label: 'Received offer', count: cohort.with_offer },
+    { key: 'rejection', label: 'Confirmed rejection', count: cohort.with_rejection },
   ];
   const selectedKey = selection?.key;
   const records = selectedKey ? (data.records ?? []).filter(row => (!cohort.start_date || row.applied_date >= cohort.start_date)
@@ -42,7 +46,7 @@ export function ApplicationAnalyticsView({ data, displayDate, onSelectJob }: {
           {ranges.map(({ id, label }) => (
             <label key={id} className="relative cursor-pointer">
               <input type="radio" name="application-cohort-range" className="peer sr-only"
-                checked={range === id} onChange={() => setRange(id)} />
+                checked={range === id} onChange={() => { setRange(id); if (id === '30d') setEqualWindow(false); }} />
               <span className="block rounded-md px-3 py-1.5 text-xs font-medium text-ui-body hover:bg-ui-raised peer-checked:bg-ui-raised peer-checked:text-ui-heading peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ui-ink-amber-400">{label}</span>
             </label>
           ))}
@@ -101,19 +105,28 @@ export function ApplicationAnalyticsView({ data, displayDate, onSelectJob }: {
           {data.dated_records_with_unverified_milestones > 0 && `${data.dated_records_with_unverified_milestones} dated applications lack timeline evidence for their recorded interview or offer status.`}
         </p>
       )}
-      {data.score_window && <section className="mt-5 border-t border-ui-line-soft pt-4">
-        <h4 className="font-semibold text-ui-heading">First 30 days by match score</h4>
-        <p className="mt-1 text-xs text-ui-muted">All time · {data.score_window.pending} still in their first 30 days excluded. {data.score_window.current_score_fallback} use current scores because no score snapshot was recorded for the application date.</p>
+      {scores && <section className="mt-5 border-t border-ui-line-soft pt-4">
+        <h4 className="font-semibold text-ui-heading">Interview rate by fit score</h4>
+        <p className="mt-1 text-xs text-ui-muted">{ranges.find(item => item.id === range)?.label} · {equalWindow
+          ? 'Each application gets 30 days. ' + scores.pending + ' recent applications excluded. Later interviews also excluded.'
+          : 'All interviews recorded through ' + displayDate(data.through_date) + '. Recent applications have had less time to receive replies.'}</p>
+        <label className="mt-3 flex items-center gap-2 text-xs text-ui-body">
+          <input type="checkbox" checked={equalWindow} disabled={range === '30d'}
+            onChange={e => setEqualWindow(e.target.checked)} />
+          Compare first 30 days only
+        </label>
+        {(range === '30d' || (equalWindow && scores.pending === cohort.applications)) &&
+          <p className="mt-2 text-xs text-ui-muted">Choose a longer date range for applications with 30 full days of history.</p>}
         <table className="mt-3 w-full text-right text-xs tabular-nums text-ui-body">
           <thead className="text-ui-muted"><tr><th className="text-left">Score</th><th>Interviews / sent</th><th>Rate</th></tr></thead>
-          <tbody>{Object.entries(data.score_window.bands).map(([band, row]) =>
+          <tbody>{Object.entries(scores.bands).map(([band, row]) =>
             <tr key={band} className="border-t border-ui-line-soft">
-              <th className="py-2 text-left font-medium">{band}</th>
+              <th scope="row" className="py-2 text-left font-medium"><FitBand band={band} /></th>
               <td>{row.interviews} / {row.applications}</td>
               <td>{formatPercent(percent(row.interviews, row.applications))}</td>
             </tr>)}</tbody>
         </table>
-        <p className="mt-2 text-xs text-ui-muted">Each application counts once. Small groups and later score changes can distort rates.</p>
+        <p className="mt-2 text-xs text-ui-muted">Each application counts once. {scores.current_score_fallback} use current scores because the original score was not recorded. Small groups and later score changes can distort rates.</p>
       </section>}
       {!!data.record_reviews?.length && <details className="mt-4 text-xs text-ui-body">
         <summary className="cursor-pointer font-semibold">Check record consistency ({data.record_reviews.length})</summary>

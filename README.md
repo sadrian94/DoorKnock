@@ -50,7 +50,13 @@ The pipeline gives you the wider view, from saved roles through interviews and o
 
 ### Make a case you can defend
 
-Import a job URL or paste its description, review the extracted text, and compare it with your evidence. The analysis distinguishes direct experience, transferable work, and gaps. A match score is a prompt for judgment; it is not an interview probability.
+Open **Saved → Job discovery** to search job descriptions across all stages, including closed applications. Enable **Possible duplicates only** to compare similar listings and open their original records.
+
+Use **Check new links** to compare up to 50 public HTTPS links with local history and earlier rows. Paste one URL per line or four tab-separated spreadsheet columns in the order URL, title, company, location. Leave out signed links and private notes. **Prepare import** fills a draft for one listing. Comparison never fetches a page, calls AI or saves a job.
+
+Import a job URL or paste its description, review the extracted text, and compare it with your evidence. The analysis distinguishes direct experience, transferable work, and gaps. Use the score to guide your review. It does not estimate interview probability.
+
+Saving an existing listing URL reopens the original record without changing its stage or queuing research. Other similarities prompt review. Choose **Save as separate job** only for a distinct opening. A shared application link or similar role can point to several openings.
 
 Tailor a resume or a cover letter from that evidence. Keyword alignment guides rewrites of relevant source statements using supported terms from the job description, preserving the original work, scope, and results. The evidence bank keeps its original wording. Claim review checks the rewritten claims before publication. Typst handles the layout; published versions stay available when you revise. PDFs use selectable text and standard sections. Content and visual checks are still part of the work.
 

@@ -173,10 +173,26 @@ def test_distinct_skill_demand_counts_postings_and_keeps_gap_notes_private(dashb
         job(db, 'sent', day='2026-04-01', analysis='{"technical_skills_required":["SQL"]}')
         db.commit()
     demand = dashboard()['shortlist']['demand']
-    assert (demand['covered'], demand['postings']) == (2, 3)
+    assert (demand['covered'], demand['postings']) == (3, 4)
     assert {s['key']: s['job_ids'] for s in demand['skills']} == {
-        'sql': ['a', 'c'], 'c++': ['a'], 'c#': ['c']}
+        'sql': ['a', 'c', 'sent'], 'c++': ['a'], 'c#': ['c']}
     assert 'private gap' not in json.dumps(demand)
+
+
+def test_skills_survive_submission_and_closure_without_relisting(dashboard):
+    analysis = json.dumps({'technical_skills_required': ['SQL']})
+    with get_db() as db:
+        job(db, 'closed', stage='closed', status='archived', day='2026-01-01', analysis=analysis)
+        job(db, 'applied', stage='applied', status='applied', analysis=analysis, link='')
+        event(db, 'applied', 'application_submitted')
+        job(db, 'copy', analysis=analysis, link='https://example.invalid/closed?utm_medium=other')
+        job(db, 'unknown', stage='closed', status='archived', analysis=analysis)
+        db.commit()
+    data = dashboard()['shortlist']
+    assert not data['ranked']
+    assert [r['job_id'] for r in data['review']] == ['copy']
+    assert data['demand']['postings'] == 2
+    assert data['demand']['skills'][0]['job_ids'] == ['applied', 'closed']
 
 
 def test_posting_facts_are_opt_in_local_and_conflict_checked(dashboard):

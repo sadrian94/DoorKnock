@@ -137,6 +137,7 @@ export interface ApplicationCohort {
   with_interview: number;
   with_completed_interview: number;
   with_offer: number;
+  with_rejection: number;
   median_days_to_interview: number | null;
 }
 
@@ -185,13 +186,15 @@ export interface ShortlistRole {
   missing: ('location' | 'pay')[];
 }
 
+export interface ScoreBreakdown {
+  bands: Record<string, { applications: number; interviews: number }>;
+  pending: number;
+  current_score_fallback: number;
+}
+
 export interface ApplicationAnalytics {
   outcome_window?: OutcomeWindow;
-  score_window?: {
-    bands: Record<string, { applications: number; interviews: number }>;
-    pending: number;
-    current_score_fallback: number;
-  };
+  score_by_range?: Record<ApplicationCohortRange, { to_date: ScoreBreakdown; first_month: ScoreBreakdown }>;
   record_reviews?: { job_id: string; company: string; title: string; issues: string[] }[];
   through_date: string;
   cohorts: Record<ApplicationCohortRange, ApplicationCohort>;
