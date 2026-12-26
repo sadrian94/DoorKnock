@@ -3,12 +3,21 @@ from fastapi.responses import FileResponse
 from typing import Optional
 from ..services.documents import get_job_documents_info, resolve_document_file_path, generate_download_filename
 from .. import crud
+from ..services import submission
 from ..tailor.engine import tailor_application_documents
 import logging
 
 logger = logging.getLogger("doorknock.api.documents")
 
 router = APIRouter(prefix="/api/jobs", tags=["documents"])
+
+@router.get("/{job_id}/submission-options")
+def get_submission_options(job_id: str):
+    try:
+        return submission.options(job_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
 
 @router.get("/{job_id}/documents")
 def get_documents_status(job_id: str):

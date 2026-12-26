@@ -406,7 +406,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
                 </span>
               ) : (
                 <span className="px-1 py-0.5 rounded text-[0.5625rem] font-mono bg-ui-raised text-ui-subtle border border-ui-line/60 shrink-0">
-                  {isReconning ? 'Running' : activeJob?.company_recon_status === 'failed' ? 'Retry' : 'Ready'}
+                  {isReconning ? 'Running' : activeJob?.company_recon_status === 'failed' ? 'Retry' : 'Not run'}
                 </span>
               )}
             </button>

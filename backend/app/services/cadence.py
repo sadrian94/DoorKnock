@@ -10,6 +10,7 @@ import uuid
 
 from ..clock import local_today, local_date_of, utc_now
 from ..database import get_db
+from . import submission
 
 EVENT_LABELS = {
     'application_submitted': 'Application submitted',
@@ -395,6 +396,10 @@ def record_event(application_id, event_type, occurred_at=None, **fields):
                 'cadence_resumed': 'action_date', 'reminder_set': 'action_date'}
     if event_type in required and not fields.get(required[event_type]):
         raise ValueError('A confirmed date is required for this event')
+    selected = {kind: fields.pop('submitted_' + kind) for kind in ('resume', 'cover_letter')
+                if fields.get('submitted_' + kind) is not None}
+    if selected and event_type != 'application_submitted':
+        raise ValueError('Document versions belong to an application submission')
     meta = {'cadence': True, **{k: v for k, v in fields.items() if v is not None}}
     for field in ('due_date', 'expected_response_date', 'action_date', 'review_after'):
         if meta.get(field) and not event_day(meta[field]):
@@ -407,10 +412,13 @@ def record_event(application_id, event_type, occurred_at=None, **fields):
         if not application:
             return None
         occurred = instant.astimezone(timezone.utc).isoformat()
-        encoded_meta = json.dumps(meta, sort_keys=True)
+        if selected:
+            meta['submitted_versions'] = selected
         candidates = conn.execute('SELECT * FROM timeline_events WHERE application_id=? AND event_type=? AND occurred_at=?', (application_id, event_type, occurred)).fetchall()
         if any(visible_event(row) and {k: v for k, v in _metadata(dict(row)).items() if not k.startswith('_')} == meta for row in candidates):
             return next(item for item in schedules(conn) if item['application_id'] == application_id)
+        if event_type == 'application_submitted':
+            meta['_submission'] = submission.snapshot(conn, application_id, selected)
         if event_type == 'follow_up':
             current = next(item for item in schedules(conn) if item['application_id'] == application_id)
             if current['state'] in ('closed', 'paused') or current['followup_count'] >= 2:

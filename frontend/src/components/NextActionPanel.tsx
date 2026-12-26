@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { NextAction } from '../types';
+import { SubmissionFields } from './SubmissionFields';
 import { defaultProgressEvent } from '../lib/progressDefaults';
 import { defaultReminderDate, formatDate } from '../lib/time';
 import { useTimeSettings } from '../timeSettings';
@@ -80,7 +81,9 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
     setStage(currentStage); setOutcome('');
   }
 
-  async function record() {
+  const isSubmission = event === 'application_submitted' || (event === 'stage_updated' && stage === 'applied');
+
+  async function record(form: HTMLFormElement) {
     setBusy(true);
     setError('');
     try {
@@ -92,6 +95,13 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
       if (hasExpected && expected) payload.expected_response_date = expected;
       if (event === 'outreach_sent') payload.contact_scope = scope;
       if (event === 'application_submitted' && expected) payload.review_after = expected;
+      if (isSubmission) {
+        const data = new FormData(form);
+        for (const key of ['submitted_resume', 'submitted_cover_letter']) {
+          const value = data.get(key);
+          if (typeof value === 'string' && value) payload[key] = value;
+        }
+      }
       let applicationId = action.application_id;
       if (!applicationId) {
         const started = await fetch(`/api/jobs/${encodeURIComponent(action.job_id)}/start-application`, { method: 'POST' });
@@ -189,7 +199,7 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
           <p className="mt-1">{planned.condition}</p>
         </li>)}</ul>
       </div>}
-      {open && <form onChange={() => setEdited(true)} onSubmit={(e) => { e.preventDefault(); if (!busy && !disabled) void record(); }} className="mt-4 space-y-3 border-t border-ui-line pt-4">
+      {open && <form onChange={() => setEdited(true)} onSubmit={(e) => { e.preventDefault(); if (!busy && !disabled) void record(e.currentTarget); }} className="mt-4 space-y-3 border-t border-ui-line pt-4">
         <fieldset disabled={busy || disabled} className="space-y-3">
         <p className="text-xs text-ui-muted">{quick ? 'Confirm what actually happened and its date before saving.' : 'Choose what happened. Saving updates your stage, timeline and next action together.'}</p>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -221,6 +231,7 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
             </select>
           </label>}
         </div>
+        {isSubmission && <SubmissionFields key={action.job_id} jobId={action.job_id} />}
         <details open={quick} className="text-xs text-ui-muted"><summary className="cursor-pointer">Event date (defaults to now)</summary>          <label className="text-xs text-ui-body">Event time ({browserZone})
             <input required type="datetime-local" value={occurred} onChange={(e) => setOccurred(e.target.value)} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2" />
           </label>

@@ -48,9 +48,9 @@ export const ImportJobAnalysisStep: React.FC<ImportJobAnalysisStepProps> = ({
                       • <MapPin className="h-3 w-3" /> {editedMeta.location || analysis.location}
                     </span>
                   )}
-                  {(editedMeta.workplace_type || analysis.workplace_type) && (
+                  {editedMeta.workplace_type && (
                     <span className="capitalize px-1.5 py-0.5 bg-ui-raised rounded text-[0.6875rem]">
-                      {editedMeta.workplace_type || analysis.workplace_type}
+                      {editedMeta.workplace_type}
                     </span>
                   )}
                 </div>
@@ -110,6 +110,7 @@ export const ImportJobAnalysisStep: React.FC<ImportJobAnalysisStepProps> = ({
                       onChange={(e) => onChangeEditedMeta({ ...editedMeta, workplace_type: e.target.value })}
                       className="w-full bg-ui-page border border-ui-line text-ui-secondary text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-ui-line-amber-500"
                     >
+                      <option value="">Not specified</option>
                       <option value="onsite">Onsite</option>
                       <option value="hybrid">Hybrid</option>
                       <option value="remote">Remote</option>

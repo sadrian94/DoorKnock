@@ -22,7 +22,7 @@ export const EMPTY_EDITED_META: EditedJobMeta = {
   company: '',
   company_url: '',
   location: '',
-  workplace_type: 'onsite',
+  workplace_type: '',
   salary_min: '',
   salary_max: '',
   salary_currency: 'USD',
@@ -33,5 +33,5 @@ export const EMPTY_DIRECT_IMPORT_DRAFT: DirectImportDraft = {
   title: '',
   company: '',
   location: '',
-  workplace: 'onsite',
+  workplace: '',
 };

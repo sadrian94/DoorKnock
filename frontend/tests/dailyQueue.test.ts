@@ -19,6 +19,15 @@ test('today uses the selected timezone, with date first, same-day priority and u
   assert.equal(items[0].application_id, 'undated');
 });
 
+test('due deadlines surface separately without changing the chronological queue', () => {
+  const items = [action('late', '2026-10-01'), ...['interview', 'assessment'].map((kind, index) =>
+    ({ ...action(kind, '2026-10-14', kind as NextAction['kind']), due_date: index ? '2026-10-15' : '2026-10-16' })),
+    { ...action('paused', '2026-10-13', 'interview', 'paused'), due_date: '2026-10-14' }];
+  const result = partitionActions(items, 'America/Chicago', new Date('2026-10-14T19:00:00Z'));
+  assert.deepEqual(result.deadlines.map(a => a.application_id), ['assessment', 'interview']);
+  assert.equal(result.today[0].application_id, 'late');
+});
+
 test('saving advances to the next visible record, then wraps without inventing completion', () => {
   const items = [action('a', null), action('b', null), action('c', null)];
   assert.equal(nextSelection(items, 'a'), 'b');

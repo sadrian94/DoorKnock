@@ -61,6 +61,10 @@ export interface OutreachMessage {
 }
 
 export interface TimelineEvent {
+  submission?: {
+    documents: Partial<Record<'resume' | 'cover_letter', { version: string; filename?: string; sha256?: string }>>;
+    posting_at_recording: { company: string; title: string; job_description: string | null; suitability_score: number | null };
+  } | null;
   id: string;
   application_id: string;
   event_type: string;
@@ -137,6 +141,12 @@ export interface ApplicationCohort {
 }
 
 export interface ApplicationAnalytics {
+  score_window?: {
+    bands: Record<string, { applications: number; interviews: number }>;
+    pending: number;
+    current_score_fallback: number;
+  };
+  record_reviews?: { job_id: string; company: string; title: string; issues: string[] }[];
   through_date: string;
   cohorts: Record<ApplicationCohortRange, ApplicationCohort>;
   records: ApplicationAnalyticsRecord[];
@@ -186,6 +196,7 @@ export interface GapAndMitigation {
 }
 
 export interface JobAnalysisResult {
+  excerpt_used?: boolean;
   title: string;
   company: string;
   company_url?: string;

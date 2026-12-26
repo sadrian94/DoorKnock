@@ -83,27 +83,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-7 sm:px-7 sm:py-9">
+    <div className="mx-auto max-w-6xl flex flex-col gap-3 sm:gap-6 px-3 py-3 sm:px-7 sm:py-9">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-ui-ink-amber-400">Job search workspace</p>
-          <h2 className="mt-1 text-3xl font-bold tracking-tight text-ui-heading sm:text-4xl">Dashboard</h2>
-          <p className="mt-1 text-sm text-ui-muted">See what needs attention today, then review how your applications are progressing.</p>
+          <p className="text-xs font-semibold uppercase tracking-widest hidden sm:block text-ui-ink-amber-400">Job search workspace</p>
+          <h2 className="mt-1 text-xl font-bold tracking-tight text-ui-heading sm:text-4xl">Dashboard</h2>
+          <p className="hidden sm:block mt-1 text-sm text-ui-muted">See what needs attention today, then review how your applications are progressing.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-ui-muted">
-          <time dateTime={today}>{formatDate(today, settings.timezone, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</time>
+          <time className="hidden sm:block" dateTime={today}>{formatDate(today, settings.timezone, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</time>
           <button onClick={onRetry} disabled={isLoading} className={`inline-flex items-center gap-2 ${workspaceButton}`}><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
         </div>
       </div>
 
       {hasError && <p role="alert" className="text-sm text-ui-ink-red-300">The latest dashboard refresh failed. The last loaded records are shown; refresh before recording more progress.</p>}
-      <dl aria-label="Application overview" className="dashboard-surface grid grid-cols-2 divide-ui-line-soft overflow-hidden rounded-2xl border border-ui-line-soft bg-ui-panel/70 md:grid-cols-4 md:divide-x">
+      <dl aria-label="Application overview" className="dashboard-surface grid grid-cols-2 max-sm:order-1 divide-ui-line-soft overflow-hidden rounded-2xl border border-ui-line-soft bg-ui-panel/70 md:grid-cols-4 md:divide-x">
         {cards.map((card, index) => <div key={card.label} className={`min-w-0 px-3 py-3 sm:px-4 ${index % 2 ? 'border-l border-ui-line-soft md:border-l-0' : ''} ${index > 1 ? 'border-t border-ui-line-soft md:border-t-0' : ''}`}>
           <dt className="text-xs text-ui-muted">{card.label}</dt>
           <dd className={`mt-1 text-2xl font-semibold tabular-nums tracking-tight ${index >= 2 ? 'text-ui-ink-amber-400' : 'text-ui-heading'} ${index === 3 ? 'dashboard-conversion-value' : ''}`}>{card.value}</dd>
           <dd className="mt-1 break-words text-xs text-ui-muted">{card.note}</dd>
         </div>)}
       </dl>
+      {groups.deadlines.length > 0 && <section aria-label="Priority deadlines" className="divide-y divide-ui-line-soft rounded-xl border border-ui-line-amber-500 bg-ui-fill-amber-950/20">
+        {groups.deadlines.map(item => <button key={item.application_id} onClick={() => onSelectJob(item.job_id)}
+          className="flex w-full items-center justify-between gap-2 rounded-xl p-3 text-left text-xs hover:bg-ui-hover">
+          <span className="min-w-0 break-words text-ui-body">
+            <span className="block font-semibold text-ui-heading">{item.kind === 'assessment' ? 'Assessment due' : 'Interview'} · {displayDate(item.due_date!)}</span>
+            {item.company} · {item.title}
+          </span>
+          <span className="shrink-0 text-ui-ink-amber-300">View job →</span>
+        </button>)}
+      </section>}
       <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <DailyActions groups={groups} today={today} refreshToken={data} onSelectJob={onSelectJob} onRecorded={onApplicationsChanged} />
         <aside className="grid min-w-0 gap-2 md:pt-12" aria-label="Upcoming and email review">
@@ -118,7 +128,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </aside>
       </div>
 
-      <section aria-labelledby="analytics-heading" className="space-y-3">
+      <section aria-labelledby="analytics-heading" className="order-2 space-y-3">
         <div><h3 id="analytics-heading" className="text-xl font-semibold text-ui-heading">Analytics</h3><p className="mt-1 text-xs text-ui-muted">Review application outcomes and how often you’re applying.</p></div>
         <div className="grid gap-3 lg:grid-cols-2">
         {data.analytics && <ApplicationAnalyticsView data={data.analytics} onSelectJob={onSelectJob} displayDate={(value) => formatDate(value, settings.timezone, { month: 'short', day: 'numeric', year: 'numeric' })} />}

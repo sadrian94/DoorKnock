@@ -26,6 +26,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
   onClose,
   onJobImported,
 }) => {
+  const [runRecon, setRunRecon] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [textInput, setTextInput] = useState('');
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
@@ -42,6 +43,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
   const [directDraft, setDirectDraft] = useState<DirectImportDraft>(EMPTY_DIRECT_IMPORT_DRAFT);
 
   const resetForm = useCallback(() => {
+    setRunRecon(false);
     setUrlInput('');
     setTextInput('');
     setIsFetchingUrl(false);
@@ -137,7 +139,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           company: data.company || '',
           company_url: data.company_url || '',
           location: data.location || '',
-          workplace_type: data.workplace_type || 'onsite',
+          workplace_type: data.workplace_type || '',
           salary_min: data.salary_min ?? '',
           salary_max: data.salary_max ?? '',
           salary_currency: data.salary_currency || 'USD',
@@ -171,11 +173,12 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
       const salaryMaxVal = editedMeta.salary_max !== '' ? Number(editedMeta.salary_max) : (analysis.salary_max ?? null);
 
       const payload = {
+        run_recon: runRecon,
         title: titleToSave,
         company: companyToSave,
         company_url: (editedMeta.company_url || analysis.company_url || '').trim() || null,
         location: (editedMeta.location || analysis.location || '').trim() || null,
-        workplace_type: editedMeta.workplace_type || analysis.workplace_type || 'onsite',
+        workplace_type: editedMeta.workplace_type || null,
         salary_min: salaryMinVal !== null && !isNaN(salaryMinVal) ? salaryMinVal : null,
         salary_max: salaryMaxVal !== null && !isNaN(salaryMaxVal) ? salaryMaxVal : null,
         salary_currency: editedMeta.salary_currency || analysis.salary_currency || 'USD',
@@ -190,7 +193,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           title: titleToSave,
           company: companyToSave,
           location: (editedMeta.location || analysis.location || '').trim() || null,
-          workplace_type: editedMeta.workplace_type || analysis.workplace_type || 'onsite',
+          workplace_type: editedMeta.workplace_type || null,
           salary_min: salaryMinVal !== null && !isNaN(salaryMinVal) ? salaryMinVal : null,
           salary_max: salaryMaxVal !== null && !isNaN(salaryMaxVal) ? salaryMaxVal : null,
           salary_interval: editedMeta.salary_interval || analysis.salary_interval || 'year',
@@ -238,10 +241,11 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          run_recon: false,
           title,
           company,
           location: directDraft.location.trim() || null,
-          workplace_type: directDraft.workplace || 'onsite',
+          workplace_type: directDraft.workplace || null,
           job_url: urlInput.trim() || null,
           job_description: jdText,
           job_brief: `${title} at ${company}`,
@@ -289,6 +293,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           </button>
         </div>
 
+        {analysis?.excerpt_used && <p className="px-5 pt-3 text-xs text-ui-ink-amber-400" role="status">Only the beginning and end were analyzed. Check requirements in the middle before relying on the score. The full description will be saved.</p>}
         {/* Global Error Banner */}
         {errorMsg && (
           <div className="mx-6 mt-4 bg-ui-fill-red-950/40 border border-ui-line-red-800/60 rounded-xl p-3 flex items-start justify-between gap-2 text-xs text-ui-ink-red-300 animate-fadeIn">
@@ -337,12 +342,20 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           />
         )}
 
+        {analysis ? (
+          <label className="flex items-start gap-2 px-4 py-3 text-xs text-ui-body">
+            <input type="checkbox" checked={runRecon} disabled={isSaving} onChange={e => setRunRecon(e.target.checked)} />
+            Research this company on save (new jobs only). Shares company, role, URL and job description with your AI provider.
+          </label>
+        ) : !showDirectImport && (
+          <p className="px-4 pb-2 text-xs text-ui-muted">Analyze Match shares the posting and relevant experience with your AI provider.</p>
+        )}
         {/* Modal Footer */}
-        <div className="p-4 border-t border-ui-line-soft bg-ui-page/80 flex items-center justify-between">
+        <div className="p-4 border-t border-ui-line-soft bg-ui-page/80 flex flex-wrap gap-2 items-center justify-between">
           <div>
             {analysis && (
               <button
-                onClick={() => setAnalysis(null)}
+                onClick={() => { setRunRecon(false); setAnalysis(null); }}
                 className="text-xs text-ui-muted hover:text-ui-heading px-2 py-1 transition cursor-pointer"
               >
                 ← Back to Input
@@ -358,7 +371,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
               Cancel
             </button>
 
-            {!analysis ? (
+            {!analysis && showDirectImport ? null : !analysis ? (
               <button
                 onClick={handleAnalyze}
                 disabled={isAnalyzing || textInput.trim().length < 30}
@@ -373,7 +386,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
                 disabled={isSaving}
                 className="flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-ui-fill-emerald-600 hover:bg-ui-fill-emerald-500 text-ui-on-color rounded-xl shadow-lg shadow-emerald-950/50 transition disabled:opacity-50 cursor-pointer"
               >
-                <span>{isSaving ? 'Saving...' : 'Save & Start Company Recon'}</span>
+                <span>{isSaving ? 'Saving...' : runRecon ? 'Save & Start Company Recon' : 'Save Job'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             )}

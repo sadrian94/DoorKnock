@@ -161,6 +161,12 @@ into rejection, a draft into a sent message, or an invitation into a completed
 interview. A concise status query is acceptable; share new work only when real
 and relevant. Prefer the original thread and coordinate roles sharing a contact.
 
+## Submission history
+
+For a confirmed submission, Update progress accepts optional `submitted_resume` and `submitted_cover_letter` choices from `GET /api/jobs/{job_id}/submission-options`. Each value is a version followed by a colon and its SHA-256 digest, or `external` or `none`. Omit unknowns. The server checks ownership and fingerprints before recording the event, and keeps the job description and score available at recording time in the event metadata. A later rematch cannot replace that snapshot. Gmail-confirmed stage changes do not infer documents. Deleting or restoring the event hides or restores its snapshot.
+
+Dashboard pins due interview and assessment preparations independently of the date-ordered queue. The all-time score comparison counts the first interview signal on days 0 through 29 for applications at least 30 days old. It prefers a snapshot on the recorded application date and identifies coverage from current scores. The consistency list flags missing closing outcomes and archive conflicts without changing records.
+
 ## Research basis
 
 Checked 2026-10-01. These defaults are product choices, not universal hiring SLAs.

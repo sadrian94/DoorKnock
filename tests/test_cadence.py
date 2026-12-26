@@ -29,6 +29,12 @@ def client(tmp_path, monkeypatch):
     return TestClient(app)
 
 
+def test_submission_does_not_guess_documents(client):
+    record(client, "application_submitted")
+    event = client.get("/api/jobs/job").json()["timeline"][0]
+    assert event["submission"]["documents"] == {}
+
+
 def schedule(client):
     response = client.get('/api/pipeline/applications/application/cadence')
     assert response.status_code == 200

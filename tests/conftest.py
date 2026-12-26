@@ -12,7 +12,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 @pytest.fixture(autouse=True)
 def isolate_recon_provider(monkeypatch):
-    """Imports now trigger recon; never let an ordinary test call a real AI provider."""
+    """Imports can opt in to recon; never let an ordinary test call a real AI provider."""
     async def research(**kwargs):
         return {"company_name": kwargs["company"]}
 

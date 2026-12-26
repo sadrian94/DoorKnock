@@ -14,7 +14,7 @@ from app.main import app
 def save_job():
     tasks = BackgroundTasks()
     result = import_job(ImportConfirmedJobRequest(
-        title="Operations Analyst", company="Example Employer",
+        title="Operations Analyst", company="Example Employer", run_recon=True,
         job_description="Analyze operational reports and coordinate process improvements.",
     ), tasks)
     return result, tasks
@@ -98,7 +98,7 @@ def test_import_api_saves_despite_provider_failure(monkeypatch):
     monkeypatch.setattr(jobs, "recon_company_and_department", research)
     client = TestClient(app)
     response = client.post("/api/jobs/import", json={
-        "title": "Analyst", "company": "Example Employer", "job_description": "Prepare reports",
+        "title": "Analyst", "company": "Example Employer", "job_description": "Prepare reports", "run_recon": True,
     })
     assert response.status_code == 200
     job_id = response.json()["job"]["id"]

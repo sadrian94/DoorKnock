@@ -4,6 +4,8 @@
 
 # DoorKnock
 
+For reviewed browser form filling and local PDF attachments, see the [application assistant](.agents/skills/doorknock-apply/SKILL.md).
+
 DoorKnock is a local-first workspace for job applications. Compare a role with your experience, prepare a resume and outreach draft, then keep track of replies and follow-ups.
 
 Your evidence, documents, contacts, and application history stay together, whether you work in the app or with an agent.

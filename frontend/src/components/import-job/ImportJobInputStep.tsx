@@ -53,7 +53,7 @@ export const ImportJobInputStep: React.FC<ImportJobInputStepProps> = ({
             placeholder="https://www.linkedin.com/jobs/view/... or Greenhouse/careers page"
             value={urlInput}
             onChange={(e) => onUrlChange(e.target.value)}
-            className="flex-1 bg-ui-panel border border-ui-line text-ui-secondary text-xs rounded-xl px-3.5 py-2 focus:outline-none focus:border-ui-line-amber-500"
+            className="min-w-0 flex-1 bg-ui-panel border border-ui-line text-ui-secondary text-xs rounded-xl px-3.5 py-2 focus:outline-none focus:border-ui-line-amber-500"
           />
           <button
             type="button"
@@ -154,6 +154,7 @@ export const ImportJobInputStep: React.FC<ImportJobInputStepProps> = ({
                   onChange={(e) => onDirectDraftChange({ ...directDraft, workplace: e.target.value })}
                   className="w-full bg-ui-panel border border-ui-line text-ui-secondary text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-ui-line-amber-500"
                 >
+                  <option value="">Not specified</option>
                   <option value="onsite">Onsite</option>
                   <option value="hybrid">Hybrid</option>
                   <option value="remote">Remote</option>
@@ -169,7 +170,7 @@ export const ImportJobInputStep: React.FC<ImportJobInputStepProps> = ({
                 className="px-3.5 py-1.5 text-xs font-semibold bg-ui-raised hover:bg-ui-hover text-ui-secondary border border-ui-line rounded-lg transition disabled:opacity-50 flex items-center gap-1.5"
               >
                 <Check className="h-3.5 w-3.5 text-ui-ink-emerald-400" />
-                <span>{isSaving ? 'Importing...' : 'Save Job Directly'}</span>
+                <span>{isSaving ? 'Importing...' : 'Save locally without AI'}</span>
               </button>
             </div>
           </div>

@@ -214,7 +214,8 @@ def _publish_bundle(source_dir: Path, base_name: str, manifest: Dict[str, Any]) 
         number > 1 and get_resume_settings()["require_single_page"])
     if page_limit_required and manifest.get("page_count") != 1:
         raise ValueError("Document no longer meets the current revision page limit")
-    manifest = dict(manifest, page_limit_required=page_limit_required)
+    manifest = dict(manifest, page_limit_required=page_limit_required,
+                    pdf_sha256=hashlib.sha256((source_dir / f"{base_name}.pdf").read_bytes()).hexdigest())
     manifest.update({"version": version, "created_at": utc_now().isoformat(), "success": True,
                      "publication_protocol": "indexed-v1",
                      "pdf": str(target_dir / f"{base_name}.pdf"), "typ": str(target_dir / f"{base_name}.typ"),

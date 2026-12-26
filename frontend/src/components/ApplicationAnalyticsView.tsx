@@ -101,6 +101,28 @@ export function ApplicationAnalyticsView({ data, displayDate, onSelectJob }: {
           {data.dated_records_with_unverified_milestones > 0 && `${data.dated_records_with_unverified_milestones} dated applications lack timeline evidence for their recorded interview or offer status.`}
         </p>
       )}
+      {data.score_window && <section className="mt-5 border-t border-ui-line-soft pt-4">
+        <h4 className="font-semibold text-ui-heading">First 30 days by match score</h4>
+        <p className="mt-1 text-xs text-ui-muted">All time · {data.score_window.pending} still in their first 30 days excluded. {data.score_window.current_score_fallback} use current scores because no score snapshot was recorded for the application date.</p>
+        <table className="mt-3 w-full text-right text-xs tabular-nums text-ui-body">
+          <thead className="text-ui-muted"><tr><th className="text-left">Score</th><th>Interviews / sent</th><th>Rate</th></tr></thead>
+          <tbody>{Object.entries(data.score_window.bands).map(([band, row]) =>
+            <tr key={band} className="border-t border-ui-line-soft">
+              <th className="py-2 text-left font-medium">{band}</th>
+              <td>{row.interviews} / {row.applications}</td>
+              <td>{formatPercent(percent(row.interviews, row.applications))}</td>
+            </tr>)}</tbody>
+        </table>
+        <p className="mt-2 text-xs text-ui-muted">Each application counts once. Small groups and later score changes can distort rates.</p>
+      </section>}
+      {!!data.record_reviews?.length && <details className="mt-4 text-xs text-ui-body">
+        <summary className="cursor-pointer font-semibold">Check record consistency ({data.record_reviews.length})</summary>
+        <ul className="mt-2 max-h-60 divide-y divide-ui-line-soft overflow-auto">
+          {data.record_reviews.map(row => <li key={row.job_id}><button onClick={() => onSelectJob(row.job_id)} className="w-full rounded p-2 text-left hover:bg-ui-raised">
+            {row.company} · {row.title}<span className="block text-ui-muted">{row.issues.join(' · ')}</span>
+          </button></li>)}
+        </ul>
+      </details>}
       <DashboardWorkspace id="conversion-workspace" size="compact" title={selection?.label ?? 'Application records'}
         description={`${records.length} ${records.length === 1 ? 'application' : 'applications'} · ${ranges.find(item => item.id === range)?.label}`}
         open={!!selection} trigger={selection?.trigger ?? null} onClose={() => setSelection(null)}>

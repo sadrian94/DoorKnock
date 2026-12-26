@@ -78,6 +78,8 @@ class CadenceEventRequest(BaseModel):
     action_date: Optional[date] = None
     reminder_source: Optional[Literal['later']] = None
     review_after: Optional[date] = None
+    submitted_resume: Optional[str] = Field(None, pattern=r'^(external|none|v[0-9]{3,}:[0-9a-f]{64})$')
+    submitted_cover_letter: Optional[str] = Field(None, pattern=r'^(external|none|v[0-9]{3,}:[0-9a-f]{64})$')
     contact_scope: Literal['cold', 'warm'] = 'cold'
     interview_stage: Optional[Literal['recruiter_screen', 'team_match', 'technical_interview', 'final_round']] = None
     to_stage: Optional[str] = None

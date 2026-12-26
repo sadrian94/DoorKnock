@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from .clock import utc_now, local_today, local_date_of
 from typing import List, Dict, Any, Optional
 from .database import get_db
-from .services import cadence
+from .services import cadence, submission
 from .services.analytics import application_analytics
 
 KANBAN_STAGES = [
@@ -79,6 +79,9 @@ def get_job_by_id(job_id: str) -> Optional[Dict[str, Any]]:
             )
             timeline = timeline_cursor.fetchall()
             job["timeline"] = [dict(t) for t in timeline if cadence.visible_event(t)]
+            for event in job["timeline"]:
+                if event["event_type"] == "application_submitted" or event["to_stage"] == "applied":
+                    event["submission"] = cadence._metadata(event).get("_submission")
             job["deleted_timeline"] = [dict(t) for t in timeline if not cadence.visible_event(t)]
         else:
             job["timeline"] = []
@@ -143,7 +146,7 @@ def get_dashboard_summary() -> Dict[str, Any]:
             "SELECT COUNT(*) FROM jobs WHERE status IN ('saved', 'ready')"
         ).fetchone()[0]
         applications = conn.execute(
-            """SELECT a.id, a.job_id, a.current_stage, a.outcome, a.applied_date, j.company, j.title
+            """SELECT a.id, a.job_id, a.current_stage, a.outcome, a.applied_date, j.company, j.title, j.status, j.suitability_score
                FROM applications a JOIN jobs j ON j.id = a.job_id"""
         ).fetchall()
         stage_counts = {stage: 0 for stage in KANBAN_STAGES}
@@ -257,10 +260,13 @@ def _transition_application_stage(conn, application_id, to_stage, outcome=None, 
         if outcome:
             title += f" ({outcome})"
 
+        metadata = None
+        if to_stage == "applied" and from_stage != "applied":
+            metadata = json.dumps({"_submission": submission.snapshot(conn, application_id, {})})
         conn.execute("""
-            INSERT INTO timeline_events (id, application_id, event_type, from_stage, to_stage, title, description, occurred_at)
-            VALUES (?, ?, 'stage_change', ?, ?, ?, ?, ?)
-        """, (event_id, application_id, from_stage, to_stage, title, note, now_str))
+            INSERT INTO timeline_events (id, application_id, event_type, from_stage, to_stage, title, description, occurred_at, metadata)
+            VALUES (?, ?, 'stage_change', ?, ?, ?, ?, ?, ?)
+        """, (event_id, application_id, from_stage, to_stage, title, note, now_str, metadata))
 
     updated_app = conn.execute("SELECT * FROM applications WHERE id = ?", (application_id,)).fetchone()
     return dict(updated_app) if updated_app else None

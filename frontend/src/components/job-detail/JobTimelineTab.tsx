@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SubmissionSummary } from '../SubmissionFields';
 import { Clock, Trash2 } from 'lucide-react';
 import type { Job } from '../../types';
 import { useTimeSettings } from '../../timeSettings';
@@ -69,6 +70,7 @@ export const JobTimelineTab: React.FC<JobTimelineTabProps> = ({
                   <button disabled={timelineBusy} onClick={() => setDeleteEventId(null)} className="text-ui-muted hover:text-ui-heading">Cancel</button>
                 </> : <button disabled={timelineBusy} onClick={() => setDeleteEventId(event.id)} aria-label={`Delete timeline event: ${event.title}`} className="flex items-center gap-1 text-ui-subtle hover:text-ui-ink-red-300 disabled:opacity-50"><Trash2 className="h-3 w-3" />Delete</button>}
               </div>
+              <SubmissionSummary event={event} />
               {event.description && (
                 <p className="text-xs text-ui-muted mt-1">{event.description}</p>
               )}

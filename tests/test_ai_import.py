@@ -111,10 +111,38 @@ def manual_import(tmp_path, monkeypatch):
     return submit, lambda: get_db(db_path)
 
 
+@pytest.mark.anyio
+async def test_long_posting_preserves_tail_and_stores_whole_text(monkeypatch):
+    from app.ai import analyzer
+    monkeypatch.setattr(analyzer, "get_candidate_profile_context", lambda: "Synthetic evidence")
+    posting = "Opening duties" + "x" * 14000 + "Final eligibility condition"
+
+    class Provider:
+        async def generate_json(self, prompt, system_instruction):
+            assert "Opening duties" in prompt and "Final eligibility condition" in prompt
+            assert "Middle of posting omitted" in prompt
+            return {}
+
+    result = await analyzer.analyze_job_posting(posting, gemini_client=Provider())
+    assert result["raw_text"] == posting and result["excerpt_used"]
+
+
+def test_local_only_and_tracking_url_variants(manual_import):
+    submit, connect = manual_import
+    base = "https://jobs.example.test/post?req=A"
+    first, tasks = submit(base + "&utm_source=mail#one")
+    assert not tasks and first["job"]["company_recon_status"] is None
+    assert first["job"]["workplace_type"] is None
+    retry, tasks = submit(base + "#one", run_recon=True)
+    assert not tasks and retry == first
+    with connect() as conn:
+        assert conn.execute("SELECT count(*) FROM jobs").fetchone()[0] == 1
+
+
 def test_retry_preserves_original_application_and_research(manual_import):
     submit, connect = manual_import
     url = "https://jobs.example.test/openings?req=A#detail"
-    first, tasks = submit(url)
+    first, tasks = submit(url, run_recon=True)
     job_id, app_id = first["job"]["id"], first["application_id"]
     assert tasks == [(job_id,)]
     with connect() as conn:
@@ -137,7 +165,7 @@ def test_distinct_urls_and_url_less_imports_stay_separate(manual_import):
     submit, _ = manual_import
     base = "https://jobs.example.test/openings"
     urls = [base + "?req=A#one", base + "?req=B#one", base + "?req=A#two", None, None, "  "]
-    results = [submit(url) for url in urls]
+    results = [submit(url, run_recon=True) for url in urls]
     assert len({r["job"]["id"] for r, _ in results}) == len(urls)
     assert len({r["application_id"] for r, _ in results}) == len(urls)
     assert all(tasks == [(r["job"]["id"],)] for r, tasks in results)
@@ -152,7 +180,7 @@ def test_simultaneous_imports_queue_one_recon(manual_import):
 
     def retry(_):
         start.wait(timeout=10)
-        return submit("https://jobs.example.test/openings/shared")
+        return submit("https://jobs.example.test/openings/shared", run_recon=True)
 
     with ThreadPoolExecutor(max_workers=start.parties) as pool:
         results = list(pool.map(retry, range(start.parties)))

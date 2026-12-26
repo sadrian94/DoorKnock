@@ -118,6 +118,32 @@ def test_dashboard_conversions_use_dated_cohorts_and_visible_history(tmp_path, m
     assert analytics["cohorts"]["all"]["applications"] == 7
 
 
+def test_equal_observation_windows_and_read_only_checks(tmp_path, monkeypatch):
+    monkeypatch.setenv("DOORKNOCK_DB_PATH", str(tmp_path / "window.db"))
+    monkeypatch.setattr("app.crud.local_today", lambda: date(2026, 5, 1))
+    init_db()
+    with get_db() as conn:
+        for key, day in [('a', '2026-04-01'), ('b', '2026-04-01'), ('c', '2026-04-02')]:
+            conn.execute("INSERT INTO jobs(id,title,company,suitability_score) VALUES (?, 'Role', 'Example', 80)", (key,))
+            conn.execute("INSERT INTO applications(id,job_id,current_stage,applied_date) VALUES (?,?,'closed',?)", (key,key,day))
+        conn.executemany("""INSERT INTO timeline_events(id,application_id,event_type,occurred_at,metadata,title)
+                          VALUES (?,?,?,?,?,'Sample')""", [
+            ('one','a','application_submitted','2026-04-01','{"_submission":{"posting_at_recording":{"suitability_score":95}}}'),
+            ('two','a','interview_scheduled','2026-04-30',None),
+            ('three','b','interview_scheduled','2026-05-01',None),
+            ('four','b','interview_completed','2026-04-10','{"_deleted_at":"2026-04-12"}'),
+        ])
+        conn.commit()
+    data = TestClient(app).get("/api/pipeline/dashboard").json()["analytics"]
+    window = data["score_window"]
+    assert window["pending"] == window["current_score_fallback"] == 1
+    assert window["bands"]["90–100"] == {"applications": 1, "interviews": 1}
+    assert window["bands"]["75–89"] == {"applications": 1, "interviews": 0}
+    assert len(data["record_reviews"]) == 3
+    with get_db() as conn:
+        assert conn.execute("SELECT count(*) FROM jobs WHERE status='saved'").fetchone()[0] == 3
+
+
 def test_dashboard_empty_cohort_has_no_time_to_interview(tmp_path, monkeypatch):
     db_path = tmp_path / "empty.db"
     monkeypatch.setenv("DOORKNOCK_DB_PATH", str(db_path))

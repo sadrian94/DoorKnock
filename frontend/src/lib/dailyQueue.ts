@@ -12,6 +12,9 @@ export function partitionActions(items: NextAction[], timezone: string, now = ne
     Number(!a.date) - Number(!b.date) || (a.date || '').localeCompare(b.date || '') ||
     priority[a.kind] - priority[b.kind] || a.company.localeCompare(b.company) || a.title.localeCompare(b.title));
   return {
+    deadlines: sorted.filter(item => (item.kind === 'interview' || item.kind === 'assessment') &&
+      item.due_date && item.date && item.date <= today)
+      .sort((a, b) => a.due_date!.localeCompare(b.due_date!)),
     today: sorted.filter(item => !item.date || item.date <= today),
     upcoming: sorted.filter(item => item.date && item.date > today),
     overdue: sorted.filter(item => item.date && item.date < today).length,

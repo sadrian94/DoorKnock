@@ -34,7 +34,7 @@ Analyze the job posting and produce a structured JSON object matching this exact
   "company": "<Extracted Company Name>",
   "company_url": "<Company website URL or null>",
   "location": "<City, State or Location description>",
-  "workplace_type": "<'remote' | 'hybrid' | 'onsite'>",
+  "workplace_type": "<'remote' | 'hybrid' | 'onsite' | null if unspecified>",
   "salary_min": <Numeric minimum annual or hourly pay or null>,
   "salary_max": <Numeric maximum pay or null>,
   "salary_currency": "USD",
@@ -71,9 +71,12 @@ async def analyze_job_posting(raw_text: str, source_url: Optional[str] = None, g
     client = gemini_client or get_ai_client()
     candidate_profile = get_candidate_profile_context()
 
+    excerpt = raw_text
+    if len(raw_text) > 12000:
+        excerpt = raw_text[:8000] + "\n[Middle of posting omitted]\n" + raw_text[-3950:]
     prompt = ANALYSIS_PROMPT_TEMPLATE.format(
         candidate_profile=candidate_profile,
-        job_text=raw_text[:12000] # Cap text length for speed and reliability
+        job_text=excerpt,
     )
 
     result = await client.generate_json(prompt=prompt, system_instruction=SYSTEM_INSTRUCTION)
@@ -94,4 +97,5 @@ async def analyze_job_posting(raw_text: str, source_url: Optional[str] = None, g
 
     # Ensure raw JD is retained
     result["raw_text"] = raw_text
+    result["excerpt_used"] = excerpt != raw_text
     return result

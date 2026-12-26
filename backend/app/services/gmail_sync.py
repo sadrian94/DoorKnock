@@ -16,6 +16,7 @@ from bs4 import BeautifulSoup
 
 from ..config import DATA_DIR
 from ..crud import KANBAN_STAGES
+from . import submission
 from .cadence import business_days, event_day, _application_state, _restore_state, visible_event
 from ..database import get_db
 
@@ -309,6 +310,8 @@ def _change_stage(conn, application_id: str, current: str, to_stage: str,
     event_type = 'interview_scheduled' if due_date and to_stage in ('recruiter_screen', 'team_match', 'technical_interview', 'final_round') else 'assessment_assigned' if due_date and to_stage == 'assessment' else 'stage_change'
     metadata = {"source": "gmail", "message_id": message_id, "event_code": event_code, "reviewed": reviewed,
                 "_stage_before": before, "_stage_after": _application_state(conn, application_id)}
+    if to_stage == 'applied' and current != 'applied' and reviewed:
+        metadata['_submission'] = submission.snapshot(conn, application_id, {})
     if due_date:
         metadata.update(cadence=True, due_date=due_date)
         if event_type == 'interview_scheduled':

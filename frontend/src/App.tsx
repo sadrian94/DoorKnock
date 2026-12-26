@@ -35,7 +35,7 @@ function CollectionNotice({ label, stale, retry }: { label: string; stale: boole
 type Tab = 'dashboard' | 'saved' | 'kanban' | 'settings';
 const tabFromHash = (): Tab => {
   const value = window.location.hash.slice(1);
-  return value === 'dashboard' || value === 'kanban' || value === 'settings' ? value : 'saved';
+  return value === 'saved' || value === 'kanban' || value === 'settings' ? value : 'dashboard';
 };
 
 export const App: React.FC = () => {
@@ -155,7 +155,7 @@ export const App: React.FC = () => {
   };
 
   const handleJobImported = async () => {
-    showToast('Job saved. Company Recon will run in the background.');
+    showToast('Job saved in DoorKnock.');
     await fetchSavedJobs();
     await fetchKanban();
     changeTab('saved');
@@ -222,7 +222,7 @@ export const App: React.FC = () => {
           job={selectedJob}
           onClose={() => setSelectedJob(null)}
           onDeleteJob={handleDeleteJob}
-          onCadenceUpdate={(updated) => { setSelectedJob(updated); void fetchKanban(); void fetchDashboard(); }}
+          onCadenceUpdate={(updated) => { setSelectedJob(updated); void fetchSavedJobs(); void fetchKanban(); void fetchDashboard(); }}
           isLoading={isLoadingDetail}
         />
       )}

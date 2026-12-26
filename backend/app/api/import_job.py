@@ -2,7 +2,7 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 
 from ..ai.analyzer import analyze_job_posting
 from ..ai.codex import CodexError
@@ -26,7 +26,7 @@ class ImportConfirmedJobRequest(BaseModel):
     company: str
     company_url: Optional[str] = None
     location: Optional[str] = None
-    workplace_type: Optional[str] = "onsite"
+    workplace_type: Optional[str] = None
     salary_min: Optional[float] = None
     salary_max: Optional[float] = None
     salary_currency: Optional[str] = "USD"
@@ -38,6 +38,16 @@ class ImportConfirmedJobRequest(BaseModel):
     suitability_reason: Optional[str] = None
     analysis_json: Optional[str] = None
     source: str = "direct_import"
+    run_recon: StrictBool = False
+
+
+def posting_key(url: str | None) -> str:
+    """Ignore only marketing parameters. ATS identifiers and fragments are opaque."""
+    base, _, fragment = (url or "").strip().partition("#")
+    path, _, query = base.partition("?")
+    tracking = {"utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id"}
+    kept = [part for part in query.split("&") if part.partition("=")[0].lower() not in tracking]
+    return path + ("?" + "&".join(kept) if any(kept) else "") + ("#" + fragment if fragment else "")
 
 
 class FetchUrlRequest(BaseModel):
@@ -91,14 +101,14 @@ def import_job(req: ImportConfirmedJobRequest, background_tasks: BackgroundTasks
     with get_db() as conn:
         if posting_url:
             # Reserve the writer before checking, so concurrent retries see the winner.
-            # Compare the whole posting URL: queries and fragments can identify jobs.
+            conn.create_function("posting_key", 1, posting_key, deterministic=True)
             conn.execute("BEGIN IMMEDIATE")
             existing = conn.execute("""
                 SELECT j.*, a.id AS application_id FROM jobs j
                 JOIN applications a ON a.job_id = j.id
-                WHERE trim(j.job_url) = ?
+                WHERE j.job_url IS NOT NULL AND posting_key(j.job_url) = ?
                 ORDER BY j.rowid LIMIT 1
-            """, (posting_url,)).fetchone()
+            """, (posting_key(posting_url),)).fetchone()
             if existing is not None:
                 job = dict(existing)
                 app_id = job.pop("application_id")
@@ -141,10 +151,12 @@ def import_job(req: ImportConfirmedJobRequest, background_tasks: BackgroundTasks
             ) VALUES (?, ?, 'saved', ?, ?)
         """, (app_id, job_id, now_str, now_str))
 
-        conn.execute("UPDATE jobs SET company_recon_status = 'pending' WHERE id = ?", (job_id,))
+        if req.run_recon:
+            conn.execute("UPDATE jobs SET company_recon_status = 'pending' WHERE id = ?", (job_id,))
 
         conn.commit()
 
         job = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
-        background_tasks.add_task(run_queued_company_recon, job_id)
+        if req.run_recon:
+            background_tasks.add_task(run_queued_company_recon, job_id)
         return {"ok": True, "job": dict(job), "application_id": app_id}

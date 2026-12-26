@@ -100,10 +100,10 @@ export const SavedJobsView: React.FC<SavedJobsViewProps> = ({
       ) : filteredJobs.length === 0 ? (
         <div className="bg-ui-panel/50 border border-ui-line-soft rounded-2xl p-12 text-center">
           <Briefcase className="h-12 w-12 text-ui-faint mx-auto mb-3" />
-          <h3 className="text-lg font-medium text-ui-body">No saved jobs found</h3>
+          <h3 className="text-lg font-medium text-ui-body">{jobs.length ? 'No matching jobs' : 'No jobs waiting to apply'}</h3>
           <p className="text-sm text-ui-subtle mt-1 max-w-md mx-auto">
             {jobs.length === 0
-              ? 'Import a job posting to begin tailoring documents and scouting gatekeepers.'
+              ? 'Check Pipeline for previous applications or import another posting.'
               : 'Try adjusting your search criteria or workplace filter to find what you need.'}
           </p>
           {jobs.length === 0 && onOpenImport ? (
@@ -113,7 +113,7 @@ export const SavedJobsView: React.FC<SavedJobsViewProps> = ({
               className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-ui-on-action bg-ui-fill-amber-600 hover:bg-ui-fill-amber-500 rounded-xl shadow-md shadow-amber-950/40 transition cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              <span>Import Your First Job</span>
+              <span>Import a job</span>
             </button>
           ) : jobs.length > 0 && (searchTerm || workplaceFilter !== 'all') ? (
             <button
