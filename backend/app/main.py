@@ -10,6 +10,7 @@ from .api.jobs import router as jobs_router
 from .api.pipeline import router as pipeline_router
 from .api.import_job import router as import_router
 from .api.documents import router as documents_router
+from .api.assistant import router as assistant_router
 from .api.settings import router as settings_router
 from .api.gmail import router as gmail_router
 from .ai.codex import app_server
@@ -44,6 +45,7 @@ app.include_router(jobs_router)
 app.include_router(pipeline_router)
 app.include_router(import_router)
 app.include_router(documents_router)
+app.include_router(assistant_router)
 app.include_router(settings_router)
 app.include_router(gmail_router)
 

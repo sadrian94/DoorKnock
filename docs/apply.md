@@ -38,7 +38,15 @@ When the user confirms a reusable answer for storage, back up the private profil
 
 ## Prepare application from the job details
 
-Choose **Prepare application** in the job header. Check any warning about prior activity in Timeline. Pick Chrome or Edge and optionally select specific verified versions. Both attachments start empty. The selections are temporary and independent of the documents recorded in Update progress.
+Choose **Prepare application** in the job header. Local checks use the saved destination, available answers, published resumes and recorded submissions. No employer site is contacted. Verify the actual role and requirements yourself. The checks cannot establish that the vacancy is still open or that all required questions have been answered.
+
+The profile check looks for the legal first and last names, email and phone. Confirming a US role adds checks for authorization to work for any employer and future sponsorship. Exact-site answers are excluded until the form URL is known. Missing items are reminders for manual review. **Reset & recheck** clears the current choices and reloads the checks.
+
+Review recorded submissions in Timeline. **Review match** expands a related submission in place and preserves your choices. Matching compares saved HTTPS posting and application links, ignoring common UTM parameters while preserving requisition parameters and fragments. A common link can point to several roles. Check the requisition before deciding to proceed.
+
+Pick Chrome or Edge and optionally select specific verified versions. Both attachments start empty. The selections are temporary and independent of the documents recorded in Update progress.
+
+On the local Windows dashboard, **Start assistant** requests an interactive terminal on the server's desktop. Check that window before retrying. The assistant checks the selected versions again. Each backend process tracks the assistant it launched. Exit that assistant before starting another one. If the button is unavailable or the terminal does not appear, use the command below.
 
 Use **Copy command** and run it in an interactive terminal from the DoorKnock project root. The command contains the local job ID and, for each selected PDF, a version and SHA-256 digest in `--resume-ref` or `--cover-letter-ref`. Keep these identifiers local. The command does not contain the URL or a file path. The assistant checks the index and file content before opening the browser. Reopen Prepare application if a version has changed.
 

@@ -4,11 +4,11 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
-import re
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 from .services import form_choices
+from .services.posting import valid_destination
 from .services.answer_memory import (
     BLOCK, DECISION, DIRECT, concept, current, direct, memory_report, normalize, parse_profile,
     remember, resolve_option,
@@ -244,17 +244,6 @@ def session(page, args):
                 remember(PROFILE, r["label"], value, scopes[save],
                          input("Valid through YYYY-MM-DD or blank: "))
                 args.session_answers.pop(temporary_key, None)
-
-
-def valid_destination(url):
-    try:
-        parsed = urlsplit(url)
-        # urlsplit validates port syntax and range only when the property is read.
-        _ = parsed.port
-        return bool(parsed.scheme == "https" and parsed.hostname and parsed.username is None
-                    and not re.search(r"[\s\\\x00-\x1f\x7f]", url))
-    except ValueError:
-        return False
 
 
 def prepare_session(args):

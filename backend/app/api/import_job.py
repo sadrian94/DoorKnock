@@ -10,6 +10,7 @@ from ..ai.gemini import GeminiError
 from ..ai.provider import require_ai_client
 from ..clock import utc_now
 from ..database import get_db
+from ..services.posting import posting_key
 from ..services.ingestion import FetchedJobText, fetch_url_page, fetch_url_text
 from .jobs import run_queued_company_recon
 
@@ -39,15 +40,6 @@ class ImportConfirmedJobRequest(BaseModel):
     analysis_json: Optional[str] = None
     source: str = "direct_import"
     run_recon: StrictBool = False
-
-
-def posting_key(url: str | None) -> str:
-    """Ignore only marketing parameters. ATS identifiers and fragments are opaque."""
-    base, _, fragment = (url or "").strip().partition("#")
-    path, _, query = base.partition("?")
-    tracking = {"utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id"}
-    kept = [part for part in query.split("&") if part.partition("=")[0].lower() not in tracking]
-    return path + ("?" + "&".join(kept) if any(kept) else "") + ("#" + fragment if fragment else "")
 
 
 class FetchUrlRequest(BaseModel):
