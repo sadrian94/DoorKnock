@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Search, MapPin, DollarSign, Building2, Briefcase, Sparkles, Plus } from 'lucide-react';
 import type { Job } from '../types';
 import { Discovery } from './Discovery';
+import { DiscoveryInbox } from './DiscoveryInbox';
 import type { Listing } from '../lib/discovery';
 import { sortCards, type CardSort } from '../lib/sortCards';
 
@@ -97,6 +98,7 @@ export const SavedJobsView: React.FC<SavedJobsViewProps> = ({
         </div>
       </div>
 
+      <DiscoveryInbox revision={jobs} open={onSelectJob} prepare={onPrepare} />
       <Discovery revision={jobs} open={onSelectJob} prepare={onPrepare} />
       {/* Grid of Jobs */}
       {isLoading ? (

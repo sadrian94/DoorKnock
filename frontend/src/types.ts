@@ -170,7 +170,7 @@ export interface PostingFacts {
 export interface SkillDemand {
   postings: number;
   covered: number;
-  skills: { key: string; label: string; job_ids: string[] }[];
+  skills: { key: string; label: string; job_ids: string[]; aliases?: string[] }[];
 }
 
 export interface ShortlistRole {
@@ -192,10 +192,29 @@ export interface ScoreBreakdown {
   current_score_fallback: number;
 }
 
+export interface RecordReviewItem {
+  application_id: string;
+  job_id: string;
+  company: string;
+  title: string;
+  stage: string;
+  outcome: string | null;
+  status: string;
+  issues: string[];
+  closed_on: string | null;
+  can_archive: boolean;
+  application_version: string;
+  job_version: string;
+}
+
 export interface ApplicationAnalytics {
   outcome_window?: OutcomeWindow;
   score_by_range?: Record<ApplicationCohortRange, { to_date: ScoreBreakdown; first_month: ScoreBreakdown }>;
-  record_reviews?: { job_id: string; company: string; title: string; issues: string[] }[];
+  record_reviews?: RecordReviewItem[];
+  archive_undo?: {
+    batch_id: string; batch_size: number; repaired_at: string;
+    items: { company: string; title: string; previous_status: string }[];
+  } | null;
   through_date: string;
   cohorts: Record<ApplicationCohortRange, ApplicationCohort>;
   records: ApplicationAnalyticsRecord[];

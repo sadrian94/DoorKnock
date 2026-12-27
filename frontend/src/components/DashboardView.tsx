@@ -8,6 +8,7 @@ import { DailyActions } from './DailyActions';
 import { GmailUpdates } from './GmailUpdates';
 import { ApplicationAnalyticsView } from './ApplicationAnalyticsView';
 import { DailyShortlist } from './JobIntelligence';
+import { RecordReview } from './RecordReview';
 import { workspaceButton } from './DashboardWorkspace';
 
 function ReviewButton({ data, disabled, onSelectJob }: Pick<DashboardViewProps, 'onSelectJob'> & {
@@ -40,7 +41,7 @@ interface DashboardViewProps {
   isLoading: boolean;
   hasError: boolean;
   onRetry: () => void;
-  onSelectJob: (jobId: string) => void;
+  onSelectJob: (jobId: string, tab?: 'timeline') => void;
   onApplicationsChanged: () => Promise<void>;
   onOpenSettings: () => void;
 }
@@ -161,6 +162,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         onSelectJob={onSelectJob} today={today} refresh={onRetry} />}
       <section aria-labelledby="analytics-heading" className="order-2 space-y-3">
         <div><h3 id="analytics-heading" className="text-xl font-semibold text-ui-heading">Analytics</h3><p className="mt-1 text-xs text-ui-muted">Review application outcomes and how often you’re applying.</p></div>
+        {data.analytics && <RecordReview data={data.analytics} openTimeline={id => onSelectJob(id, 'timeline')}
+          disabled={isLoading || hasError} refresh={onApplicationsChanged} />}
         <div className="grid gap-3 lg:grid-cols-2">
         {data.analytics && <ApplicationAnalyticsView data={data.analytics} onSelectJob={onSelectJob} displayDate={(value) => formatDate(value, settings.timezone, { month: 'short', day: 'numeric', year: 'numeric' })} />}
         <section className="dashboard-surface min-w-0 rounded-2xl border border-ui-line-soft bg-ui-panel/70 p-5" aria-label="Weekly applications sent">

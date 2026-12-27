@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from statistics import median
 
 from .cadence import event_day, recorded_day, visible_event, _metadata
+from .archive_review import closure_days, latest_batch, review_item
 
 INTERVIEW_STAGES = {'recruiter_screen', 'team_match', 'technical_interview', 'final_round'}
 OFFER_OUTCOMES = {'offer_accepted', 'offer_declined'}
@@ -98,6 +99,7 @@ def application_analytics(conn, applications, today: date) -> dict:
     score_rows = []
     pending = 0
     milestones = defaultdict(lambda: defaultdict(set))
+    last_closure = closure_days(conn, today)
     events = conn.execute('''
         SELECT application_id, event_type, to_stage, occurred_at, metadata
         FROM timeline_events
@@ -133,13 +135,8 @@ def application_analytics(conn, applications, today: date) -> dict:
         history = milestones.get(app['id'], {})
         applied_day = event_day(app['applied_date'])
         stage, outcome = app['current_stage'], app['outcome']
-        issues = []
-        if stage == 'closed' and not outcome:
-            issues.append('Closing outcome missing')
-        if (stage == 'closed') != (app['status'] == 'archived'):
-            issues.append('Stage and archive status disagree')
-        if issues:
-            reviews.append({'job_id': app['job_id'], 'company': app['company'], 'title': app['title'], 'issues': issues})
+        if item := review_item(app, last_closure.get(app['id'])):
+            reviews.append(item)
         if not applied_day or applied_day > today:
             if (app['applied_date'] or stage in INTERVIEW_STAGES | {'applied', 'offer'}
                     or outcome in OFFER_OUTCOMES or app['id'] in submission_events
@@ -209,7 +206,8 @@ def application_analytics(conn, applications, today: date) -> dict:
         },
         'score_by_range': score_by_range,
         'score_window': score_by_range['all']['first_month'],
-        'record_reviews': reviews,
+        'record_reviews': sorted(reviews, key=lambda item: (item['company'].casefold(), item['title'], item['job_id'])),
+        'archive_undo': latest_batch(conn),
         'cohorts': cohorts,
         'records': sorted(records, key=lambda row: (row['applied_date'], row['job_id']), reverse=True),
         'records_without_valid_applied_date': missing_dates,

@@ -152,7 +152,8 @@ def get_dashboard_summary() -> Dict[str, Any]:
             "SELECT COUNT(*) FROM jobs WHERE status IN ('saved', 'ready')"
         ).fetchone()[0]
         applications = conn.execute(
-            """SELECT a.id, a.job_id, a.current_stage, a.outcome, a.applied_date, j.company, j.title, j.status, j.suitability_score
+            """SELECT a.id, a.job_id, a.current_stage, a.outcome, a.applied_date, j.company, j.title, j.status, j.suitability_score,
+                      a.updated_at AS application_version, j.updated_at AS job_version
                FROM applications a JOIN jobs j ON j.id = a.job_id"""
         ).fetchall()
         stage_counts = {stage: 0 for stage in KANBAN_STAGES}

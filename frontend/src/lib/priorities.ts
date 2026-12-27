@@ -90,6 +90,13 @@ export function prioritize(roles: ShortlistRole[], prefs: Preferences, today: st
 
 export type SkillStatus = 'unreviewed' | 'evidence' | 'missing' | 'gap';
 
+export function skillEvidence(statuses: ReadonlyMap<string, SkillStatus>, skill: { key: string; aliases?: string[] }) {
+  const keys = [skill.key, ...(skill.aliases ?? []).map(alias => alias.toLowerCase())];
+  const values = new Set(keys.flatMap(key => statuses.has(key) ? [statuses.get(key)!] : []));
+  const status: SkillStatus = values.size === 1 ? values.values().next().value! : 'unreviewed';
+  return { status, conflict: values.size > 1, keys };
+}
+
 export function skillNextStep(status: SkillStatus, count: number) {
   if (status === 'gap' && count >= 2) return 'Build a small project using this skill and document a reproducible result.';
   if (status === 'missing') return 'Find a verifiable work sample before making a claim.';

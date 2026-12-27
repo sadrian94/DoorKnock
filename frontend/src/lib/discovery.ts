@@ -1,4 +1,5 @@
-export type Listing = { job_url: string; title: string; company: string; location: string };
+export type Listing = { job_url: string; title: string; company: string; location: string;
+  description?: string; workplace?: string; source?: string; minimum?: number | null; maximum?: number | null };
 export type RecordSummary = {
   id: string | null; line: number | null; title: string; company: string; location: string | null;
   stage: string | null; applied_date: string | null;

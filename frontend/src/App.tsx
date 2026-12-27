@@ -50,6 +50,7 @@ export const App: React.FC = () => {
   const { data: savedJobs, status: jobsStatus, refresh: fetchSavedJobs } = useCollection('/api/jobs/saved', savedJobsFrom);
   const { data: kanbanData, status: boardStatus, refresh: fetchKanban } = useCollection('/api/pipeline/kanban', pipelineFrom);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [initialTab, setInitialTab] = useState<'jd' | 'timeline'>('jd');
 
   const [isLoadingDetail, setIsLoadingDetail] = useState<boolean>(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
@@ -110,13 +111,14 @@ export const App: React.FC = () => {
     return () => { cancelled = true; };
   }, [currentTab, timeSettings.timezone]);
 
-  const handleSelectJob = async (jobId: string) => {
+  const handleSelectJob = async (jobId: string, tab: 'jd' | 'timeline' = 'jd') => {
     try {
       setIsLoadingDetail(true);
       setSelectedJob(null);
-      const res = await fetch(`/api/jobs/${jobId}`);
+      const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
       if (res.ok) {
         const data = await res.json();
+        setInitialTab(tab);
         setSelectedJob(data);
       }
     } catch (e) {
@@ -225,6 +227,7 @@ export const App: React.FC = () => {
       {selectedJob && (
         <JobDetailModal
           job={selectedJob}
+          initialTab={initialTab}
           onClose={() => setSelectedJob(null)}
           onDeleteJob={handleDeleteJob}
           onCadenceUpdate={(updated) => {

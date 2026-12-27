@@ -179,6 +179,22 @@ def test_distinct_skill_demand_counts_postings_and_keeps_gap_notes_private(dashb
     assert 'private gap' not in json.dumps(demand)
 
 
+def test_skill_names_group_exact_aliases_once_per_listing(dashboard):
+    with get_db() as db:
+        for key, skills in [
+            ('a', ['Excel', 'MS Excel', 'PowerBI', 'Advanced Excel', 'UAT']),
+            ('b', ['Microsoft Excel', 'Microsoft Power BI', 'Power BI or Tableau', 'User Acceptance Testing']),
+        ]:
+            job(db, key, analysis=json.dumps({'technical_skills_required': skills}))
+        db.commit()
+    skills = {row['label']: row for row in dashboard()['shortlist']['demand']['skills']}
+    for label in ('Microsoft Excel', 'Power BI', 'User Acceptance Testing (UAT)'):
+        assert skills[label]['job_ids'] == ['a', 'b']
+    assert 'Excel' in skills['Microsoft Excel']['aliases']
+    assert skills['Advanced Excel']['job_ids'] == ['a']
+    assert skills['Power BI or Tableau']['job_ids'] == ['b']
+
+
 def test_skills_survive_submission_and_closure_without_relisting(dashboard):
     analysis = json.dumps({'technical_skills_required': ['SQL']})
     with get_db() as db:

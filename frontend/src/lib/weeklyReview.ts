@@ -1,5 +1,5 @@
 import type { ApplicationAnalyticsRecord, DashboardSummary } from '../types';
-import type { SkillStatus } from './priorities';
+import { skillEvidence, type SkillStatus } from './priorities.ts';
 
 // Treat the API's local calendar days as dates, independent of the browser time zone.
 function shift(day: string, days: number) {
@@ -49,7 +49,7 @@ export function weeklyReview(data: DashboardSummary, statuses: ReadonlyMap<strin
 
   const demand = data.shortlist?.demand;
   const skills = (demand?.skills ?? []).filter(skill => skill.job_ids.length >= 2)
-    .map(skill => ({ ...skill, status: statuses.get(skill.key) ?? 'unreviewed' }));
+    .map(skill => ({ ...skill, status: skillEvidence(statuses, skill).status }));
   const related = new Map([...records, ...(data.shortlist?.ranked ?? []), ...(data.shortlist?.review ?? [])]
     .map(role => [role.job_id, role]));
   function focus() {

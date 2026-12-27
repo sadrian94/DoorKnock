@@ -1,15 +1,52 @@
 # DoorKnock roadmap
 
-Updated 2026-12-26 · [Development log](development-log.md) · [Workflow](../workflow.md)
+Updated 2026-12-27 · [Development log](development-log.md) · [Workflow](../workflow.md)
 
-**Round 6 local discovery and duplicate review are implemented.** Start in Saved to compare incoming links. Dashboard shows daily priorities, skill requirements from saved and applied jobs, and conversions by application date. Open Weekly review for submitted resume results.
+**Next up is Round 7, interview preparation.** Rounds 6.5 through 6.8 add record review and a discovery inbox. Keep daily board checks off until direct connectivity is verified. See the [release results](development-log.md#round-68---discovery-reliability).
 
-## Before the next release
+## Current direction
 
-- [x] Verify the local parent chain through 35bd14f, cc6d6ba and 7dc16b4 and compare the working files against Round 4.
-- [ ] Reconcile the original checkout with the verified 35bd14f history before publishing. Preserve later edits.
-- [ ] Recheck Edge startup and test a representative Workday form with synthetic data in an authorized environment. Document unsupported widgets.
-- [ ] Align the local application skill with the current [form guide](apply.md), including SESSION, US scope and supported choice controls.
+| Area | What works today | Boundary |
+| --- | --- | --- |
+| HiringCafe | Primary public search through ChatGPT on request. The [handoff](../workflow.md#hiringcafe-search-handoff) previews results and can replace a separate inbox snapshot with explicit authorization. | Account linking is deferred. Public discovery does not require Saved Searches, Saved Jobs or resume access. No automatic HiringCafe polling. |
+| Employer boards | Configurable Greenhouse, Lever and Ashby checks run while the local backend is up. | Daily checks are off. Verify live access on the target machine before relying on them. |
+| Discovery Inbox | Review new leads, compare similar openings and inspect up to five picks. | Picks are computed from available results when the inbox loads. A pick does not establish state eligibility, current availability or a verified skill match. |
+| Saved and Dashboard | Reviewed saves, optional Fit Score, shortlist, application analytics, record review and Weekly review. | An inbox lead becomes a saved job only through a confirmed import. Application history requires confirmed events. |
+
+## Round 6.8 - Discovery reliability
+
+| Area | Result | Remaining work |
+| --- | --- | --- |
+| State restrictions | [Remote review](../backend/app/services/discovery_review.py) flags residence-only rules, exclusions and contradictory locations. Restricted leads remain accessible without pick badges. | Compare the summary against employer postings for missing restrictions and conflicting work modes. |
+| Ranking | The preference breakdown explains net points and missing data at mobile and desktop widths. Newest first preserves picks across pages. | Keep AI Fit Score separate. Review whether better coverage helps users choose jobs. |
+| Public handoff | The [preview command](../backend/scripts/hiringcafe_inbox.py) and isolated replay retained 12 original links. Malformed input left the snapshot intact. | Continue with public search on request. Account linking remains deferred. |
+| Live connectivity | The local service failed to reach all four sources. Offline tests covered rate limits, recovery, size limits and scheduling. | Verify the local HiringCafe route, Greenhouse, Ashby and a populated Lever board on an authorized network. Confirm one daily check across a process restart in isolation. |
+| Recommendation quality | Both orders returned two title and level matches in the first four. Picks first placed them first and second. None had confirmed state eligibility. | Repeat with more sources and employer-verified eligibility. Keep unknowns separate and report the sample size. |
+
+### Release and maintenance
+
+- [ ] Reconcile the original checkout with GitHub history when writable. Compare with the published tree, preserve local changes and review the candidate-free diff before any authorized release.
+- [ ] Recheck the intermittent Chrome radio-control timeout in isolation and under load. Record timing before changing any timeout.
+- [ ] Align the [local application workflow](../.agents/skills/doorknock-apply/SKILL.md) with the [form guide](apply.md) on SESSION, US scope, native radio groups and linked single-choice listboxes. Retain manual handling for unsupported controls.
+- [ ] Recheck Edge startup and a representative Workday form with synthetic data in an authorized environment. Document unsupported widgets.
+
+## Round 7 — Interview preparation and feedback
+
+Start with a read-only preparation link from a confirmed interview. Reuse the existing interview practice workflow. This work can proceed independently of discovery connectivity.
+
+1. **Interview context.** Open preparation from a confirmed interview with the role, stage, local time and original record. Test missing context, time changes, cancellation and rescheduling.
+2. **Preparation.** Match requirements to verified examples and the resume actually submitted when known. Show missing evidence and distinguish practice prompts from employer statements.
+3. **Practice.** Support one question at a time or an optional five-question mock. Keep answers in the conversation. Verify that practice leaves the application stage, timeline and employer communications unchanged.
+
+## Later proposals
+
+Round 8 would coordinate career assistance across workflows, with reviewable decisions and separate authorization for external actions. Account-linked HiringCafe automation remains deferred unless requested again.
+
+---
+
+## Earlier rounds and design decisions
+
+The sections below preserve implementation history. Current priorities and outstanding checks are listed above.
 
 ## Round 5 · Job Intelligence
 
@@ -23,7 +60,7 @@ Help the applicant decide which saved roles deserve attention and measure whethe
 | Active minutes per interview | Total confirmed preparation and application minutes for the measured cohort / applications reaching interview | No verified effort history yet. Show unavailable until coverage is sufficient. Elapsed days to interview measure waiting time. |
 | Reply and rejection rates | Distinct submitted applications with the relevant confirmed event / eligible submissions in the same window | Separate acknowledgements from substantive replies. Silence is not rejection. A reply and a rejection can both occur. |
 
-### P0 · Implemented locally
+### P0 · Published
 
 | ID | Deliverable | Acceptance criteria |
 | --- | --- | --- |
@@ -83,11 +120,25 @@ Each group averages only known, selected criteria. Divide the earned points by t
 - [x] Compare up to 50 pasted listings against local history and earlier rows. Separate invalid links, repeated URLs, existing listings, potential matches and listings with no match.
 - [x] Explain match reasons, show submission history and open the original record. Leave similar roles separate unless the existing URL already identifies a record.
 - [x] Check again during direct and analyzed imports. Require fresh review when a matching record's visible details change.
-- [ ] Evaluate additional discovery sources separately. Confirm source permissions and validate rankings before adding automated collection.
+- [x] Evaluate additional discovery sources separately. See Round 6.6 for provider boundaries and validation status.
 
-## Later proposals
+## Round 6.5 - Record review and skill names
 
-| Round | Focus | Dependency |
-| --- | --- | --- |
-| 7 | Interview preparation and feedback | Verified experience and confirmed interview context |
-| 8 | Coordinated career assistance | Auditable decisions and separate authorization for external actions |
+- [x] Separate closed applications with known outcomes from discrepancies that require checking the original timeline. Keep unknown outcomes unresolved.
+- [x] Preview selected job status changes, reject stale batches in full and allow undo after reload. Keep application history and conversion counts unchanged.
+- [x] Count exact skill aliases once per posting, keep qualifiers distinct and surface conflicting browser notes in Skill gaps. Use the same groups in Weekly review.
+
+## Round 6.6 - Automated job discovery
+
+- [x] Support interactive HiringCafe public job searches and optional daily Greenhouse, Lever and Ashby employer checks.
+- [x] Keep local filters, optional employer preference ranking and dismissal history separate from AI Fit Score. Support clearing feedback.
+- [x] Reuse the existing duplicate review and explicit import flow. Isolate failed source refreshes and show the last successful check.
+- [x] Exercise schedule recovery, concurrency, source fixtures, dismissals and import on synthetic data at two viewport widths.
+- [x] Replay public results through the isolated inbox. Round 6.8 adds an initial ranking comparison. Live API verification remains open.
+
+## Round 6.7 - Discovery quality and connectivity
+
+- [x] Distinguish connection, timeout, response size, HTTP and parsing failures. Support a preview-first handoff from the HiringCafe results display.
+- [x] Offer local cities or remote work, state checks, same-batch comparisons across pages and stale snapshot warnings.
+- [x] Rank with optional local preferences and show up to five distinct picks. Keep the submitted resume, AI Fit Score and application history separate.
+- [x] Record the limits of direct connectivity and the new review findings in the [development log](development-log.md#discovery-review-2026-12-27).

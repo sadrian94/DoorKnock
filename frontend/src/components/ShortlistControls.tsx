@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { PostingFacts, ShortlistRole, SkillDemand } from '../types';
-import { defaults, parsePreferences, skillNextStep, type Preferences, type SkillStatus } from '../lib/priorities';
+import { defaults, parsePreferences, skillEvidence, skillNextStep, type Preferences, type SkillStatus } from '../lib/priorities';
 import { DashboardWorkspace, workspaceButton } from './DashboardWorkspace';
 
 const input = 'mt-1 block w-full min-w-0 rounded-lg border border-ui-line bg-ui-page p-2 text-sm text-ui-heading';
@@ -129,36 +129,46 @@ export function SkillReview({ demand, roles, onSelectJob }: {
   const [skills, setSkills] = useState(loadStatuses);
   const [error, setError] = useState(false);
   const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(8);
   const titles = new Map(roles.map(r => [r.job_id, r.company + ' · ' + r.title]));
-  function update(key: string, value: SkillStatus) {
+  function update(keys: string[], value: SkillStatus) {
     const next = new Map(skills);
-    if (value === 'unreviewed') next.delete(key);
-    else next.set(key, value);
+    for (const key of keys) next.delete(key);
+    if (value !== 'unreviewed') next.set(keys[0], value);
     try {
       localStorage.setItem(skillKey, JSON.stringify([...next]));
       setSkills(next);
       setError(false);
     } catch { setError(true); }
   }
-  const rows = demand.skills.filter(skill => filter === 'all' || (skills.get(skill.key) ?? 'unreviewed') === filter);
+  const rows = demand.skills.filter(skill => {
+    const { status, keys } = skillEvidence(skills, skill);
+    return (filter === 'all' || status === filter) && keys.some(key => key.includes(search.trim().toLowerCase()));
+  });
   return <details className="mt-3 border-t border-ui-line-soft text-xs text-ui-body">
     <summary className="cursor-pointer py-3 text-sm font-medium">Skill gaps · {demand.skills.filter(s => s.job_ids.length >= 2).length} recurring skills</summary>
     <p className="leading-5 text-ui-muted">Required skills found for {demand.covered} of {demand.postings} listings across all time. Includes eligible saved jobs and dated applications, even after closure. Repeated listing links count once. Mark your own evidence below. These notes stay in this browser.</p>
     {error && <p role="alert">Browser storage unavailable. Your last change was not saved.</p>}
-    {demand.skills.length > 0 && <label className="my-3 block max-w-xs">Show skills<select className={input} value={filter} onChange={e => { setFilter(e.target.value); setLimit(8); }}>
+    {demand.skills.length > 0 && <div className="my-3 grid gap-3 sm:grid-cols-2">
+      <label>Search skills<input type="search" className={input} value={search} placeholder="Excel, Power BI, UAT…"
+        onChange={e => { setSearch(e.target.value); setLimit(8); }} /></label>
+      <label>Show skills<select className={input} value={filter} onChange={e => { setFilter(e.target.value); setLimit(8); }}>
       <option value="all">All skills</option>{Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-    </select></label>}
+    </select></label></div>}
     {!rows.length && <p className="mt-2">{demand.skills.length ? 'No skills in this view.' : 'No structured skill requirements yet. Review saved job analyses first.'}</p>}
-    {rows.slice(0, limit).map(({ key, label, job_ids: jobs }) => {
-      const status = skills.get(key) ?? 'unreviewed';
+    {rows.slice(0, limit).map(skill => {
+      const { key, label, job_ids: jobs, aliases } = skill;
+      const { status, conflict, keys } = skillEvidence(skills, skill);
       const action = skillNextStep(status, jobs.length);
       return <div key={key} className="grid items-start gap-2 border-t border-ui-line-soft py-3 sm:grid-cols-[1fr_14rem]">
         <div className="min-w-0"><details>
           <summary className="cursor-pointer break-words py-2 font-semibold text-ui-heading">{label} · {jobs.length} {jobs.length === 1 ? 'posting' : 'postings'}</summary>
+          {!!aliases?.length && <p className="text-ui-muted">Also matches {aliases.join(', ')}</p>}
           {jobs.map(id => <button key={id} className="block w-full break-words py-2 text-left text-ui-ink-amber-400" onClick={() => onSelectJob(id)}>{titles.get(id)}</button>)}
         </details>{action && <p className="leading-5 text-ui-muted">{action}</p>}</div>
-        <select className={input} aria-label={'Evidence for ' + label} value={status} onChange={e => update(key, e.target.value as SkillStatus)}>
+        <select className={input} aria-label={'Evidence for ' + label} value={conflict ? 'conflict' : status} onChange={e => update(keys, e.target.value as SkillStatus)}>
+          {conflict && <option value="conflict" disabled>Conflicting notes · review</option>}
           {Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </div>;

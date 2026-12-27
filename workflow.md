@@ -28,6 +28,16 @@ Both `workspace/` and `data/` are ignored by Git. Tracked code, docs, prompts, a
 
 ## 3. Job research, analysis, and import
 
+### HiringCafe search handoff
+
+When asked to use ChatGPT's HiringCafe results with DoorKnock, use only the public jobs array returned by the results display. Preserve the original links. Never pass the conversation, account tools, private tracker data, a resume or a profile to the handoff. A search alone does not authorize storage.
+
+1. Pipe the 1–20 public job objects as UTF-8 JSON on standard input into `python backend/scripts/hiringcafe_inbox.py` from the repository root. The default preview validates the batch without opening the database. Include the original title, company, applyUrl and public listing fields. Do not construct links from identifiers.
+2. When the user asks to put those results in the Discovery Inbox, use the same input with `--replace-inbox`. The backend must have initialized the local database. This replaces only **HiringCafe via ChatGPT**. Refresh the inbox and verify the source count. Search filters, earlier saves and dismissals can reduce the visible count.
+3. Use `--clear` only when asked to remove this snapshot. Neither operation modifies applications, job history, direct HiringCafe results or employer boards. Browser-based **Review & save** and any analysis remain separate decisions.
+
+### Review and import a job
+
 1. Check the employer, title, requisition, and official posting. Reposts, alerts, and AI summaries are leads. State uncertainty if the opening cannot be confirmed as active.
 2. The Web UI's **Import Job** dialog accepts a job URL or pasted job description (JD). `POST /api/jobs/fetch-url` tries structured job data and supported ATS page content before falling back to general page text. Access restrictions or JavaScript-only pages may still require pasting the JD. Review and edit extracted text before analysis.
 3. `POST /api/jobs/analyze` analyzes the JD against private candidate evidence using the configured AI provider. It returns an analysis but **does not save a job**. Explicitly pasted text takes priority over fetched URL content.

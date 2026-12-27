@@ -35,7 +35,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
   const [review, setReview] = useState<{ payload: Record<string, unknown>; matches: Match[] } | null>(null);
   const [runRecon, setRunRecon] = useState(false);
   const [urlInput, setUrlInput] = useState(listing?.job_url ?? '');
-  const [textInput, setTextInput] = useState('');
+  const [textInput, setTextInput] = useState(listing?.description ?? '');
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -48,7 +48,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
 
   const [showDirectImport, setShowDirectImport] = useState(!!listing);
   const [directDraft, setDirectDraft] = useState<DirectImportDraft>(listing ? {
-    title: listing.title, company: listing.company, location: listing.location, workplace: '',
+    title: listing.title, company: listing.company, location: listing.location, workplace: listing.workplace ?? '',
   } : EMPTY_DIRECT_IMPORT_DRAFT);
 
   const resetForm = useCallback(() => {
@@ -225,7 +225,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           salary_max: salaryMaxVal !== null && !isNaN(salaryMaxVal) ? salaryMaxVal : null,
           salary_interval: editedMeta.salary_interval || analysis.salary_interval || 'year',
         }),
-        source: 'direct_import',
+        source: urlInput.trim() === listing?.job_url && listing.source ? listing.source : 'direct_import',
       };
 
       await save(payload);
@@ -262,7 +262,9 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           job_description: jdText,
           job_brief: `${title} at ${company}`,
           suitability_reason: 'Directly imported without AI analysis.',
-          source: 'direct_import',
+          ...(urlInput.trim() === listing?.job_url && listing.source ? {
+            source: listing.source, salary_min: listing.minimum, salary_max: listing.maximum,
+          } : { source: 'direct_import' }),
       });
     } catch (e: any) {
       setErrorMsg(e.message || 'Error saving job.');
@@ -336,6 +338,10 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           </div>
         </div> : <>
         {/* Step Body */}
+        {listing?.source && !analysis && !textInput.trim() && <p className="px-5 pt-3 text-xs text-ui-ink-amber-400">
+          This listing has no description attached. Choose Fetch JD or paste the full description for a Fit Score.
+          Saving now keeps the link and job details only.
+        </p>}
         <div className="contents" inert={isFetchingUrl || isAnalyzing || isSaving}>
         {!analysis ? (
           <ImportJobInputStep

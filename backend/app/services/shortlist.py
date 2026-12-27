@@ -34,6 +34,20 @@ def _triage_issue(analysis):
     return None
 
 
+# Exact synonyms only. Never remove qualifiers, product editions or alternatives.
+SKILL_NAMES = {
+    'Microsoft Excel': ('Excel', 'MS Excel'),
+    'Microsoft PowerPoint': ('PowerPoint', 'MS PowerPoint'),
+    'Microsoft Word': ('MS Word',),
+    'Microsoft Outlook': ('MS Outlook',),
+    'Power BI': ('Microsoft Power BI', 'PowerBI', 'MS Power BI'),
+    'Google BigQuery': ('BigQuery',),
+    'User Acceptance Testing (UAT)': ('UAT', 'User Acceptance Testing'),
+}
+SKILL_LOOKUP = {name.casefold(): primary for primary, variants in SKILL_NAMES.items()
+                for name in (primary, *variants)}
+
+
 def _skill_demand(postings):
     # A requirement is evidence about a job only. Ignore candidate-facing gap narratives.
     labels = {}
@@ -52,13 +66,17 @@ def _skill_demand(postings):
                 key = label.casefold()
                 if not label or len(label) > 80 or key in ('none', 'n/a', 'unknown', 'not specified'):
                     continue
+                if key in SKILL_LOOKUP:
+                    label = SKILL_LOOKUP[key]
+                    key = label.casefold()
                 labels.setdefault(key, label)
                 skills.setdefault(key, job_id)
         covered += bool(skills)
         for key, job_id in skills.items():
             jobs[key].append(job_id)
     return {'postings': len(postings), 'covered': covered,
-            'skills': [{'key': key, 'label': labels[key], 'job_ids': sorted(jobs[key])}
+            'skills': [{'key': key, 'label': labels[key], 'job_ids': sorted(jobs[key]),
+                        'aliases': list(SKILL_NAMES.get(labels[key], ()))}
                        for key in sorted(jobs, key=lambda k: (-len(jobs[k]), k))]}
 
 

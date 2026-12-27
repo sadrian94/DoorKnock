@@ -1,26 +1,104 @@
 # DoorKnock development log
 
-Updated 2026-12-26 · [Roadmap](roadmap.md) · [Project guide](../README.md)
+Updated 2026-12-27 · [Roadmap](roadmap.md) · [Project guide](../README.md)
 
 ## Release state
 
-The latest verified local snapshot is **77ab126**. The last confirmed GitHub main revision at the previous push attempt was **7dc16b4**. The later commits were made in separate local checkouts because the original Git metadata was read-only. The working files in the original checkout include changes beyond its HEAD. Do not use its branch indicator alone to determine release status.
+Rounds 6.5–6.8 ship together in the discovery and record review release. The GitHub base is **ce6c4b7** (Round 6 and the dashboard follow-up), equivalent to local **a304675**. The older checkout at **0cf8fbe** needs reconciliation before using it for a direct push.
 
 | Work | Commit | Delivery | Backend / frontend tests at that milestone |
 | --- | --- | --- | --- |
 | Round 1 | 7dc16b4 | Pushed 2026-12-25 | 350 / 39 |
-| Round 2 | Included in cc6d6ba | Local | 360 / 42 |
-| Round 3 | cc6d6ba | Local 2026-12-26 | 380 / 43 |
-| Round 4 | 35bd14f | Local 2026-12-26 | 385 / 45 |
-| Round 5 P0 | Included in 77ab126 | Local | 105 targeted / 47 |
-| Round 5 P1 | Included in 77ab126 | Local | 393 / 52 |
-| Round 5 P2 | Included in 77ab126 | Local | 36 form tests / 57 frontend, full backend result unavailable |
-| Round 5.5 | 77ab126 | Local 2026-12-26 | 408 in six groups / 57 |
-| Round 6 | Uncommitted | Working tree 2026-12-26 | 422 in seven groups / 59 |
+| Round 2 | Included in f012e03 | Published | 360 / 42 |
+| Round 3 | f012e03 | Published, local cc6d6ba | 380 / 43 |
+| Round 4 | 7f8c84b | Published, local 35bd14f | 385 / 45 |
+| Round 5 P0 | Included in e565399 | Published | 105 targeted / 47 |
+| Round 5 P1 | Included in e565399 | Published | 393 / 52 |
+| Round 5 P2 | Included in e565399 | Published | 36 form tests / 57 frontend, full backend result unavailable |
+| Round 5.5 | e565399 | Published, local 77ab126 | 408 in six groups / 57 |
+| Round 6 | ce6c4b7 | Published, local a304675 | 422 in seven groups / 59 before dashboard follow-up |
+| Round 6.5 | Included in 6.8 | Record review and skill names | 441 in eight groups / 61 |
+| Round 6.6 | Included in 6.8 | Automated job discovery | 461 in nine groups / 61 |
+| Round 6.7 | Included in 6.8 | Source handoff and recommendations | 483 in nine groups / 61 |
+| Round 6.8 | This release | Discovery reliability, 2026-12-27 | 508 / 61 |
 
 Counts describe separate runs and must not be added across rounds. Round 2 and Round 3 share one commit. The Typst literal tilde fix c9c6a8f preceded Round 1.
 
-## Dashboard follow-up — 2026-12-26
+## Round 6.8 - Discovery reliability
+
+**State checks.** [Remote review](../backend/app/services/discovery_review.py) recognizes residence-only wording, required locations, lists and exclusions. Conflicting evidence, or an unknown work mode with a selected state, prevents a pick. The listing and its original link remain available. Generic US remote listings can still appear with eligibility unconfirmed.
+
+**Ranking.** [Discovery Inbox](../frontend/src/components/DiscoveryInbox.tsx) shows earned, missed and unknown criteria. With earlier signals equal, 7/9 earns +5 net and ranks above 4/4 at +4. The percentage covers known preferences only. AI Fit Score stays separate. Newest first sorts by local posting day before pagination and keeps the same pick badges. Future and unknown dates go last.
+
+**Public handoff.** The [preview command](../backend/scripts/hiringcafe_inbox.py) accepted 12 public HiringCafe listings without creating a database. An isolated import retained all 12 original links. Replaying created no jobs or applications. An invalid count left the snapshot intact. With synthetic controls in place the same batch produced 7 active, 1 tracked, 3 filtered and 1 dismissed.
+
+**Quality check.** Four listings received picks. The comparison uses four per view, one source and synthetic entry or mid-level Data Analyst preferences. A title and level match is only a proxy for relevance.
+
+| Measure | Picks first | Newest first |
+| --- | --- | --- |
+| Matching title and level | 2/4 at positions 1 and 2 | 2/4 at positions 2 and 4 |
+| State eligibility confirmed | 0/4 | 0/4 |
+| State eligibility unresolved | 4/4 | 4/4, including one flagged location |
+| Repeated employer and title groups | 0 | 0 |
+
+The five distinct public descriptions across both views revealed no missed explicit state exclusion. One had both hybrid and remote tags. This sample cannot establish higher accuracy or interview conversion.
+
+**Connectivity.** ChatGPT public search worked. Direct local requests to HiringCafe, Greenhouse, Lever and Ashby each failed to connect. Offline tests covered a populated Lever fixture, empty results, HTTP 429, the 2 MiB limit, recovery after a failed refresh and one daily attempt across database reinitialization. No account connection, production import or daily schedule was enabled.
+
+**Verification.** [Inbox tests](../tests/test_discovery_inbox.py) covered state restrictions, score explanations, unknown criteria, local posting dates and sorting across pages. Chrome checked both 375 and 1280 pixel widths. The release checks include the Python suite, privacy guard, frontend tests and production build.
+
+## Discovery review 2026-12-27
+
+**Decision.** Use HiringCafe public search through ChatGPT as the primary on-demand source. Account access required OAuth and was not verified. The user deferred connection attempts. Private Saved Jobs, Saved Searches and resume data are outside the current workflow. Daily checks apply only to configured employer boards and were disabled at review time.
+
+### What was verified
+
+| Path | Evidence | Remaining limit |
+| --- | --- | --- |
+| Public search | The earlier ChatGPT search returned 20 HiringCafe results for review. | Direct access from the local Python service failed in the managed environment. |
+| Real listings in isolation | The Round 6.6 replay processed 392 listings through the inbox. HiringCafe supplied 20, Greenhouse 366 and Ashby 6. The Lever response was empty. | Responses were obtained separately. The replay did not verify a live backend connection or a populated Lever feed. |
+| Local review | URL deduplication, dismissal and restoration, two-page navigation at 375 and 1280 pixels, and one scheduled attempt per day worked in isolation. | The replay preceded the Round 6.7 ranking changes. The new state checks and handoff were exercised with synthetic data. |
+| Handoff | The [preview and replacement workflow](../workflow.md#hiringcafe-search-handoff) validates public job links. Replacement affects a separate ChatGPT source. | A search does not synchronize results automatically. The [Round 6.8 replay](#round-68---discovery-reliability) subsequently verified the handoff in isolation. |
+
+### Findings reproduced in Round 6.7
+
+1. **Remote restrictions can be missed.** With a synthetic Colorado search and a US remote location, “Ohio residents only” and “Candidates must be located in Ohio” both received a pick. “Remote in Ohio only” was flagged and skipped. A generic US label can still receive a pick while eligibility is unconfirmed. See [state checks](../backend/app/services/discovery_review.py).
+2. **The percentage alone cannot explain the order.** In the same test, 7/9 (78%) ranked ahead of 4/4 (100%). The [inbox](../backend/app/services/discovery_inbox.py) compares earned points minus missed points, giving 5 and 4 respectively. Source freshness, location flags and missing filter data also affect order. This is independent of AI Fit Score.
+3. **Application guidance differs across documents.** The [local application workflow](../.agents/skills/doorknock-apply/SKILL.md) still treats radio groups as manual. The [repository contract](../AGENTS.md) and [form guide](apply.md) describe limited support for labelled native groups and linked single-choice menus. Unsupported controls still need manual review.
+
+**Regression check.** All 483 Python tests across 37 modules passed after reruns in nine offline groups. The first concurrent run hit a 1.8-second Playwright radio-control timeout in `test_choices_require_review_and_read_back`. All 42 tests in that group passed when rerun alone without code or timeout changes. The cause remains unresolved. The privacy guard flagged an account-specific link in the draft log. Replacing it with the commit ID resolved the finding. The production build and all 61 frontend tests passed.
+
+This documentation review led to the [Round 6.8 changes](#round-68---discovery-reliability). No account reconnection, application changes, scheduler activation or publication occurred during the review.
+
+## Round 6.7 - Discovery quality and connectivity
+
+**Source checks.** The initial integration test replayed 392 real public listings through an isolated inbox. Lever supplied only an empty list. The managed environment could not directly connect to any of the four services on retest. The new [HiringCafe handoff](../workflow.md#hiringcafe-search-handoff) validates original display links and separates user-requested ChatGPT snapshots from the direct feed. Failures keep the last good response.
+
+**Recommendations.** The optional local profile score awards four points for a matching role, two for level, one for industry and up to two for a specified annual USD minimum. Missing signals are omitted. Ordering also considers source age, location restrictions, missing information, feedback and posting age. A US remote label cannot confirm state eligibility. Picks skip flagged state restrictions, stale results and known older posts. Equivalent company and title groups get a single pick with links to compare related openings.
+
+**Verification.** Synthetic cases include cross-page duplicates, new versus old snapshots, eligibility rules, salary ranges, malformed handoffs and concurrent dismissal changes. The 37 Python modules ran in isolated offline groups, with Chrome at 375 and 1280 pixels. The frontend build and suite passed. No live profile changes, imports or schedule activation.
+
+## Round 6.6 - Automated job discovery
+
+**Sources.** [HiringCafe](https://hiringcafe.com/documentation/hiringcafe-chatgpt-app) runs on explicit request. Only the search criteria and matching response context go to the public MCP tools. The scheduler checks configured [Greenhouse](https://developers.greenhouse.io/job-board.html), [Lever](https://github.com/lever/postings-api) and [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) employer boards. It uses fixed API hosts, public address checks, no redirects, the existing 2 MiB response limit and at most three parallel requests. A failed check retains the last good snapshot and marks it stale.
+
+**Persistence.** Startup adds four discovery tables. No schedule is active until configured. The server checks the local hour once per minute, claims a daily attempt in SQLite and releases the write lock before network access. A temporary lease prevents overlapping runs. Interrupted or failed attempts can be retried manually. The next scheduled attempt is the next local day.
+
+**Ranking and review.** Exact tracked listing URLs are hidden. Shared application links, requisitions and similar roles remain reviewable. Fresh results precede stale ones. Fewer unknown filter values rank higher, followed by optional employer history and local first-seen time. Feedback is bounded to two points in either direction, with no effect on Fit Score. The user can restore a current dismissal or clear all dismissal history. Drafts reuse the existing guarded import. No automatic analysis, recon, application or external account changes.
+
+**Verification.** The new module covers source parsing, transport limits, scheduling, concurrency, local filters, feedback, duplicates and browser flows at 375 and 1280 pixels. The production build and frontend suite passed. All 37 Python modules ran in nine disjoint offline groups using the repository virtual environment. Public source responses were simulated. No live queries, settings changes or imports were made against the user's installation.
+
+## Round 6.5 - Record review and skill names
+
+**Review records** opens from Dashboard analytics. Check history links to the original timeline for unresolved outcomes and archive discrepancies. Ready to archive accepts up to 100 selected, closed applications with a recorded outcome and an active job listing. The preview shows the previous job status and the last verified closure date when available. Unknown dates stay unknown.
+
+**Confirm archive** rechecks each selection in one transaction. A changed status, record version, outcome or displayed closure date invalidates the batch. Only the job listing status and update time change. A separate local table tracks repairs for undo after reload. Undo requires the latest outstanding batch to be intact and the job and application versions to match. Startup creates the table without backfilling any history.
+
+**Skill gaps and Weekly review** combine exact aliases such as Excel and Microsoft Excel once per posting. Advanced Excel remains separate. Search accepts aliases. Browser notes that disagree are flagged for manual review. No skill is added to the candidate profile.
+
+**Verification** used synthetic records and local Chrome at 375 and 1280 pixels. Both widths covered archive preview, undo after reload and explicit resolution of conflicting skill notes. All 36 Python modules ran in eight disjoint offline groups, including the privacy guard. The frontend tests and production build passed. The live database was inspected read-only. No real archive or undo was performed.
+
+## Dashboard follow-up - 2026-12-26
 
 - Job cards, import previews and job details show numeric fit scores. The same colors identify ranges in Analytics. Missing scores remain unscored. Explicit dealbreakers and shortlist review checks remain in place.
 - Skill gaps combines eligible saved jobs and dated applications across all stages. It uses structured requirements, groups repeated listing links and links each skill back to its source jobs. No personal skill is inferred from frequency.

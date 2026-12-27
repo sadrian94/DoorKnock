@@ -48,6 +48,29 @@ The pipeline gives you the wider view, from saved roles through interviews and o
 
 *The same synthetic records in the pipeline. Application stage and next action are tracked separately.*
 
+### Discover new openings
+
+Open **Saved → Discovery Inbox → Search preferences** after restarting the backend. Nothing runs by default.
+
+1. Enter public search criteria for **Search HiringCafe** or add up to 12 employer boards from Greenhouse, Lever or Ashby. Paste a supported board link or select a suggestion derived from your local links. Check the employer name and select **Add board**.
+2. Choose local filters. A title such as `analyst` matches a whole word. Commas separate alternatives. Unknown work mode, industry, location or annual USD pay stays visible. Industry comes from board labels. Use your HiringCafe query for industry searches across employers.
+3. Save preferences. **Search HiringCafe** sends the search text on demand and retrieves up to 20 results. **Check boards now** checks only configured employers. For daily checks, choose an hour in the DoorKnock timezone and keep the backend running. The browser can be closed. A start after that hour catches up for the current day. A manual board check after that hour counts as today's check.
+4. **Review & save** opens an editable draft. Fetch or paste the full description if missing. Check the posting and possible duplicates before saving. Fit Score uses the existing optional AI analysis with your evidence. Discovery itself never calls the AI provider, applies, or updates your HiringCafe account.
+
+The inbox shows the latest successful results per source with local filters applied. A failed check labels the previous results and allows a manual retry. Removing a board or changing the HiringCafe query clears that source's old results. **Dismiss** hides a link across refreshes. **Restore** brings it back while still listed. **Clear dismissal history** also removes past links and employer names. Optional employer preferences use saves and dismissals to break ties. They do not alter Fit Scores.
+
+### Prioritize the inbox
+
+In **Saved → Discovery Inbox → Search preferences**, enter local cities under **Locations**, choose **Remote work state** and enable **Local cities or remote work**. This replaces the work mode filter. The inbox keeps remote roles visible for review when the listing suggests a different state. State checks use available listing fields and can miss restrictions buried in a full description. Verify eligibility on the employer site.
+
+**Rank by my local profile** uses the target roles, levels and industries under `career_preferences` in the local profile. The search prompt stays separate. Open **Why this score?** to see earned, missed and unknown criteria. With other factors equal, 7/9 (78%) ranks above 4/4 (100%) because 7 earned minus 2 missed gives +5, compared with +4. Unknown preferences do not change the net points. Missing details for active filters can still lower the listing's position. AI Fit Score is a separate assessment.
+
+Use **Sort by** to switch between **Picks first** and **Newest first**. Changing the order keeps the same picks without running another search. Newest first uses the local posting day. Missing and future dates appear last.
+
+**Today's picks** highlights up to five distinct roles from current results. A posting 30 days old or more, a failed refresh, or a snapshot at least seven days old needs a fresh check. An unknown posting date remains unknown. Duplicate warnings compare all pages and keep alternate links. The date checks do not establish that a role is still open.
+
+If direct HiringCafe access fails, ChatGPT can [preview public HiringCafe results in DoorKnock](workflow.md#hiringcafe-search-handoff). Adding them to the inbox requires a separate explicit request. This does not import them into Saved.
+
 ### Make a case you can defend
 
 Open **Saved → Job discovery** to search job descriptions across all stages, including closed applications. Enable **Possible duplicates only** to compare similar listings and open their original records.

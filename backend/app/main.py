@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -13,6 +14,8 @@ from .api.documents import router as documents_router
 from .api.assistant import router as assistant_router
 from .api.settings import router as settings_router
 from .api.gmail import router as gmail_router
+from .api.discovery import router as discovery_router
+from .services.discovery_inbox import scheduler
 from .ai.codex import app_server
 
 def recover_interrupted_recon():
@@ -25,9 +28,13 @@ def recover_interrupted_recon():
 async def lifespan(app: FastAPI):
     init_db()
     recover_interrupted_recon()
+    daily = asyncio.create_task(scheduler())
     try:
         yield
     finally:
+        daily.cancel()
+        with suppress(asyncio.CancelledError):
+            await daily
         await app_server.close()
 
 app = FastAPI(title="DoorKnock (敲門) API", version="0.1.0", lifespan=lifespan)
@@ -48,6 +55,7 @@ app.include_router(documents_router)
 app.include_router(assistant_router)
 app.include_router(settings_router)
 app.include_router(gmail_router)
+app.include_router(discovery_router)
 
 @app.get("/api/health")
 def health_check():

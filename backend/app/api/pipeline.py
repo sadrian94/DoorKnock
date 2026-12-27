@@ -1,9 +1,49 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
 from .. import crud
-from ..services import cadence
+from ..config import CORS_ORIGINS
+from ..services import archive_review, cadence
 from ..models import StageTransitionRequest, CadenceEventRequest
 
 router = APIRouter(prefix="/api/pipeline", tags=["pipeline"])
+
+
+class ArchiveItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    application_id: str
+    job_id: str
+    status: str
+    outcome: str
+    closed_on: str | None
+    application_version: str
+    job_version: str
+
+
+class ArchiveSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[ArchiveItem] = Field(min_length=1, max_length=100)
+
+
+def _local_review(request: Request, operation, argument):
+    if (not request.client or request.client.host not in ('127.0.0.1', '::1')
+            or request.headers.get('host') not in {origin.split('://')[1] for origin in CORS_ORIGINS}
+            or request.headers.get('origin') not in CORS_ORIGINS
+            or request.headers.get('x-doorknock-action') != 'archive-review'):
+        raise HTTPException(403, 'Use the local dashboard.')
+    try:
+        return operation(argument)
+    except archive_review.ReviewConflict:
+        raise HTTPException(409, 'Records changed or are ineligible. Nothing changed. Refresh and review again.') from None
+
+
+@router.post('/archive-review')
+def align_archive(request: Request, selection: ArchiveSelection):
+    return _local_review(request, archive_review.archive, selection.items)
+
+
+@router.post('/archive-review/{batch_id}/undo')
+def undo_archive(request: Request, batch_id: str):
+    return _local_review(request, archive_review.undo, batch_id)
 
 @router.get('/applications/{application_id}/cadence')
 def get_cadence(application_id: str):

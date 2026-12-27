@@ -27,6 +27,7 @@ import { JobTimelineTab } from './job-detail/JobTimelineTab';
 import { PrepareApplication } from './job-detail/PrepareApplication';
 
 interface JobDetailModalProps {
+  initialTab?: 'jd' | 'timeline';
   job: Job | null;
   onClose: () => void;
   onDeleteJob?: (jobId: string) => void;
@@ -35,13 +36,14 @@ interface JobDetailModalProps {
 }
 
 export const JobDetailModal: React.FC<JobDetailModalProps> = ({
+  initialTab = 'jd',
   job,
   onClose,
   onDeleteJob,
   isLoading,
   onCadenceUpdate,
 }) => {
-  const [activeTab, setActiveTab] = useState<'jd' | 'recon' | 'contacts' | 'resume' | 'cover_letter' | 'timeline'>('jd');
+  const [activeTab, setActiveTab] = useState<'jd' | 'recon' | 'contacts' | 'resume' | 'cover_letter' | 'timeline'>(initialTab);
   const [preparing, setPreparing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<boolean>(false);
   const [copiedJobIdentifier, setCopiedJobIdentifier] = useState<string | null>(null);

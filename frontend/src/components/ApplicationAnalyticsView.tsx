@@ -128,14 +128,6 @@ export function ApplicationAnalyticsView({ data, displayDate, onSelectJob }: {
         </table>
         <p className="mt-2 text-xs text-ui-muted">Each application counts once. {scores.current_score_fallback} use current scores because the original score was not recorded. Small groups and later score changes can distort rates.</p>
       </section>}
-      {!!data.record_reviews?.length && <details className="mt-4 text-xs text-ui-body">
-        <summary className="cursor-pointer font-semibold">Check record consistency ({data.record_reviews.length})</summary>
-        <ul className="mt-2 max-h-60 divide-y divide-ui-line-soft overflow-auto">
-          {data.record_reviews.map(row => <li key={row.job_id}><button onClick={() => onSelectJob(row.job_id)} className="w-full rounded p-2 text-left hover:bg-ui-raised">
-            {row.company} · {row.title}<span className="block text-ui-muted">{row.issues.join(' · ')}</span>
-          </button></li>)}
-        </ul>
-      </details>}
       <DashboardWorkspace id="conversion-workspace" size="compact" title={selection?.label ?? 'Application records'}
         description={`${records.length} ${records.length === 1 ? 'application' : 'applications'} · ${ranges.find(item => item.id === range)?.label}`}
         open={!!selection} trigger={selection?.trigger ?? null} onClose={() => setSelection(null)}>

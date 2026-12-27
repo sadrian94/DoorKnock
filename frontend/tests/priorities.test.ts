@@ -1,11 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ageDays, defaults, parsePreferences, prioritize, skillNextStep } from '../src/lib/priorities.ts';
+import { ageDays, defaults, parsePreferences, prioritize, skillEvidence, skillNextStep } from '../src/lib/priorities.ts';
 import type { ShortlistRole } from '../src/types.ts';
 
 const first: ShortlistRole = { job_id: 'a', title: 'Operations', company: 'Example', fit: 90, issues: [], missing: [] };
 const second: ShortlistRole = { ...first, job_id: 'b', title: 'Data Analyst', fit: 80, location: 'Austin, TX', workplace: 'Remote' };
 const today = '2026-05-01';
+
+test('synonymous skills reuse existing evidence only when browser notes agree', () => {
+  const excel = { key: 'microsoft excel', aliases: ['Excel', 'MS Excel'] };
+  assert.equal(skillEvidence(new Map([['excel', 'evidence']]), excel).status, 'evidence');
+  const conflict = skillEvidence(new Map([['ms excel', 'gap'], ['microsoft excel', 'evidence']]), excel);
+  assert.equal(conflict.status, 'unreviewed');
+  assert.ok(conflict.conflict);
+  assert.equal(skillEvidence(new Map([['advanced excel', 'gap']]), excel).status, 'unreviewed');
+});
 const enabled = { ...defaults, enabled: true };
 
 test('saved preferences are opt-in and broken browser state falls back to fit', () => {
