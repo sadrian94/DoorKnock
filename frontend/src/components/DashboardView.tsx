@@ -3,7 +3,7 @@ import { CalendarClock, CalendarRange, RefreshCw } from 'lucide-react';
 import type { DashboardSummary } from '../types';
 import { useTimeSettings } from '../timeSettings';
 import { calendarDay, formatDate } from '../lib/time';
-import { partitionActions } from '../lib/dailyQueue';
+import { nextInterview, partitionActions } from '../lib/dailyQueue';
 import { DailyActions } from './DailyActions';
 import { GmailUpdates } from './GmailUpdates';
 import { ApplicationAnalyticsView } from './ApplicationAnalyticsView';
@@ -94,11 +94,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const visibleStages = Object.entries(STAGE_LABELS).filter(([key]) => (data.stage_counts[key] || 0) > 0);
   const groups = partitionActions(data.scheduled_items ?? data.attention_items, settings.timezone, now);
   const today = calendarDay(now.toISOString(), settings.timezone)!;
-  const interview = [...groups.today, ...groups.upcoming]
-    .flatMap(item => {
-      const date = item.kind === 'interview' && item.due_date ? calendarDay(item.due_date, settings.timezone) : null;
-      return date && date >= today ? [{ item, date }] : [];
-    }).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const interview = nextInterview([...groups.today, ...groups.upcoming], settings.timezone, now);
   const currentWeek = weeks.at(-1);
   const viewedWeek = weeks.find(week => week.week_start === selectedWeek) ?? currentWeek;
   const cohort = data.analytics?.cohorts['90d'];
@@ -152,6 +148,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="min-w-0"><h3 className="text-sm font-semibold text-ui-heading">Coming up next</h3>
               <p className="mt-1 break-words text-xs text-ui-body">{interview ? `${interview.item.company} · ${interview.item.title}` : 'No upcoming interview'}</p>
               {interview && <p className="mt-1 text-xs text-ui-muted">{displayDate(interview.date)}{interview.item.current_stage && STAGE_LABELS[interview.item.current_stage] ? ` · ${STAGE_LABELS[interview.item.current_stage]}` : ''}</p>}
+              {interview && Number.isFinite(interview.start) && <p className="text-xs text-ui-muted">
+                {new Date(interview.start).toLocaleTimeString('en-US', { timeZone: settings.timezone, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}</p>}
+              {interview?.item.interview && <button type="button" className="mt-2 text-xs font-semibold text-ui-ink-amber-400 hover:underline"
+                onClick={() => onSelectJob(interview.item.job_id, 'timeline')}>Open interview record</button>}
             </div>
           </div>
           <GmailUpdates onApplicationsChanged={onApplicationsChanged} onOpenSettings={onOpenSettings} />

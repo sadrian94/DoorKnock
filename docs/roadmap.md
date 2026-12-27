@@ -2,7 +2,7 @@
 
 Updated 2026-12-27 · [Development log](development-log.md) · [Workflow](../workflow.md)
 
-**Next up is Round 7, interview preparation.** Rounds 6.5 through 6.8 add record review and a discovery inbox. Keep daily board checks off until direct connectivity is verified. See the [release results](development-log.md#round-68---discovery-reliability).
+**Round 7 adds [interview preparation](../workflow.md#interview-preparation-and-feedback).** Confirmed invitations now connect to interview practice and feedback. The next check is a full chat handoff. Direct board connectivity remains a separate open item. Keep daily checks off until verified.
 
 ## Current direction
 
@@ -32,11 +32,12 @@ Updated 2026-12-27 · [Development log](development-log.md) · [Workflow](../wor
 
 ## Round 7 — Interview preparation and feedback
 
-Start with a read-only preparation link from a confirmed interview. Reuse the existing interview practice workflow. This work can proceed independently of discovery connectivity.
-
-1. **Interview context.** Open preparation from a confirmed interview with the role, stage, local time and original record. Test missing context, time changes, cancellation and rescheduling.
-2. **Preparation.** Match requirements to verified examples and the resume actually submitted when known. Show missing evidence and distinguish practice prompts from employer statements.
-3. **Practice.** Support one question at a time or an optional five-question mock. Keep answers in the conversation. Verify that practice leaves the application stage, timeline and employer communications unchanged.
+- [x] Open a read-only brief from the scheduled task or job record. Show the role, round, original record date and local start time when known.
+- [x] Handle date-only invitations, time-zone changes, rescheduling, confirmed cancellation, restored events and completion.
+- [x] Compare posting and analysis topics with eligible evidence and the verified submission PDF. Identify missing examples and uncertain sources.
+- [x] Offer one-question and five-question practice handoffs. Read job-specific feedback without saving answers or changing application history.
+- [ ] Exercise a complete chat session with a synthetic job, including feedback refresh and skipped questions. The browser tests cover the request and summary reader independently.
+- [ ] Review false matches and missed topics on varied job descriptions before expanding keyword matching. Keep recorded and confirmed evidence distinct.
 
 ## Later proposals
 

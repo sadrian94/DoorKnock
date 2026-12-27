@@ -21,6 +21,17 @@ export function partitionActions(items: NextAction[], timezone: string, now = ne
   };
 }
 
+export function nextInterview(items: NextAction[], timezone: string, now: Date) {
+  const today = calendarDay(now.toISOString(), timezone)!;
+  return items.flatMap(item => {
+    if (item.kind !== 'interview' || !item.due_date) return [];
+    const date = calendarDay(item.due_date, timezone);
+    const start = item.interview?.starts_at ? Date.parse(item.interview.starts_at) : Infinity;
+    if (!date || date < today || !(start >= now.getTime())) return [];
+    return [{ item, date, start }];
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)[0];
+}
+
 export function nextSelection(items: NextAction[], currentId: string): string | null {
   if (items.length < 2) return null;
   const index = items.findIndex(item => item.application_id === currentId);

@@ -82,6 +82,9 @@ class CadenceEventRequest(BaseModel):
     submitted_cover_letter: Optional[str] = Field(None, pattern=r'^(external|none|v[0-9]{3,}:[0-9a-f]{64})$')
     contact_scope: Literal['cold', 'warm'] = 'cold'
     interview_stage: Optional[Literal['recruiter_screen', 'team_match', 'technical_interview', 'final_round']] = None
+    interview_time: Optional[str] = Field(None, pattern=r'^([01][0-9]|2[0-3]):[0-5][0-9]$')
+    interview_timezone: Optional[str] = Field(None, max_length=80)
+    cancelled_interview_id: Optional[str] = Field(None, min_length=1, max_length=100)
     to_stage: Optional[str] = None
     outcome: Optional[Literal['rejected', 'withdrawn', 'offer_accepted', 'offer_declined', 'ghosted']] = None
 

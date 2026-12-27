@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { NextAction } from '../types';
 import { SubmissionFields } from './SubmissionFields';
+import { InterviewPrep } from './InterviewPrep';
 import { defaultProgressEvent } from '../lib/progressDefaults';
 import { defaultReminderDate, formatDate } from '../lib/time';
 import { useTimeSettings } from '../timeSettings';
@@ -48,6 +49,8 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
   const dismissedChecks = dismissed.appId === action.application_id ? dismissed.checks : 0;
   const [occurred, setOccurred] = useState(localInputNow);
   const [deadline, setDeadline] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [cancelId, setCancelId] = useState('');
   const [expected, setExpected] = useState('');
   const [scope, setScope] = useState('cold');
   const [round, setRound] = useState(ROUNDS.some(([key]) => key === currentStage) ? currentStage : '');
@@ -58,6 +61,7 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
   const [pendingProgress, setPendingProgress] = useState<RecordedProgress>();
   const needsDeadline = ['interview_scheduled', 'assessment_assigned', 'reminder_set', 'cadence_resumed'].includes(event) || (event === 'stage_updated' && (stage === 'assessment' || ROUNDS.some(([key]) => key === stage)));
   const hasExpected = ['message_received', 'interview_completed', 'assessment_submitted'].includes(event);
+  const scheduling = event === 'interview_scheduled' || (event === 'stage_updated' && ROUNDS.some(([key]) => key === stage));
   const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const displayDate = (value: string) => formatDate(value, settings.timezone, { month: 'short', day: 'numeric', year: 'numeric' });
   const postponements = shownAction.postponement_count || 0;
@@ -76,6 +80,8 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
     setFromLater(eventType === 'reminder_set' && isQuick);
     setOccurred(localInputNow());
     setDeadline(eventType === 'reminder_set' ? defaultReminderDate(settings.timezone) : '');
+    setStartTime('');
+    setCancelId('');
     setExpected(''); setError('');
     setRound(ROUNDS.some(([key]) => key === currentStage) ? currentStage : '');
     setStage(currentStage); setOutcome('');
@@ -89,6 +95,11 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
     try {
       const payload: Record<string, string> = { event_type: event, occurred_at: new Date(occurred).toISOString() };
       if (event === 'interview_scheduled' || event === 'interview_completed') payload.interview_stage = round;
+      if (scheduling && startTime) {
+        payload.interview_time = startTime;
+        payload.interview_timezone = settings.timezone;
+      }
+      if (event === 'interview_cancelled') payload.cancelled_interview_id = cancelId;
       if (event === 'stage_updated') { payload.to_stage = stage; if (stage === 'closed') payload.outcome = outcome; }
       if (needsDeadline) payload[['reminder_set', 'cadence_resumed'].includes(event) ? 'action_date' : 'due_date'] = deadline;
       if (event === 'reminder_set' && fromLater) payload.reminder_source = 'later';
@@ -159,9 +170,9 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
         {!compact && <div>
           <p className="text-sm font-semibold text-ui-ink-amber-300">{shownAction.label}
             {shownAction.date && <span className="ml-2 text-ui-body">{displayDate(shownAction.date)}</span>}
-            {shownAction.state === 'waiting' && <span className="ml-2 text-xs text-ui-subtle">Waiting for response</span>}
+            {shownAction.state === 'waiting' && !shownAction.interview && <span className="ml-2 text-xs text-ui-subtle">Waiting for response</span>}
           </p>
-          {action.due_date && <p className="mt-1 text-xs text-ui-body">{action.kind === 'interview' ? 'Interview' : 'Deadline'}: {displayDate(action.due_date)}</p>}
+          {action.due_date && <p className="mt-1 text-xs text-ui-body">{action.interview ? 'Interview' : 'Deadline'} · {displayDate(action.due_date)}</p>}
           <p className="mt-1 text-xs text-ui-muted">{shownAction.reason}</p>
           <details className="mt-1 text-[0.6875rem] text-ui-subtle"><summary className="cursor-pointer">Why this date?</summary><p>Based on: {shownAction.basis || 'Current stage'} · {shownAction.followup_count}/2 status follow-ups · Later used {postponements} {postponements === 1 ? 'time' : 'times'} since last progress · {statusChecks} status checks since last substantive progress · dates use weekdays (Mon–Fri)</p></details>
         </div>}
@@ -191,6 +202,7 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
           <button disabled={busy || disabled} onClick={() => { start('stage_updated', true); setStage('closed'); }} className="rounded border border-ui-line-strong px-3 py-2 text-xs text-ui-secondary">Close application</button>
         </div>
       </div>}
+      {!open && !reviewAction && action.interview && <InterviewPrep key={action.interview.event_id} action={action} />}
       {!open && error && <p role="alert" className="mt-2 text-xs text-ui-ink-red-300">{error}</p>}
       {!compact && !!action.upcoming_actions?.length && <div className="mt-3 border-t border-ui-line pt-3">
         <p className="text-xs font-semibold text-ui-body">Coming next · tentative</p>
@@ -204,8 +216,13 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
         <p className="text-xs text-ui-muted">{quick ? 'Confirm what actually happened and its date before saving.' : 'Choose what happened. Saving updates your stage, timeline and next action together.'}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs text-ui-body">What happened?
-            <select required value={event} onChange={(e) => { setEvent(e.target.value); setFromLater(false); setDeadline(e.target.value === 'reminder_set' ? defaultReminderDate(settings.timezone) : ''); setExpected(''); }} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2">
+            <select required value={event} onChange={(e) => {
+              setEvent(e.target.value); setFromLater(false); setStartTime(''); setExpected('');
+              setCancelId(action.interview?.event_id || '');
+              setDeadline(e.target.value === 'reminder_set' ? defaultReminderDate(settings.timezone) : '');
+            }} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2">
               <option value="">Choose what happened</option>
+              {action.interview && <option value="interview_cancelled">Interview cancelled</option>}
               <optgroup label="Progress">{EVENTS.filter(([value]) => !['reminder_set', 'cadence_paused', 'cadence_resumed', 'acknowledgement', 'stage_updated'].includes(value)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</optgroup>
               <optgroup label="More options">{EVENTS.filter(([value]) => ['reminder_set', 'cadence_paused', 'cadence_resumed', 'acknowledgement', 'stage_updated'].includes(value)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</optgroup>
             </select>
@@ -214,14 +231,18 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
             <select required value={round} onChange={(e) => setRound(e.target.value)} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2"><option value="">Choose round</option>{ROUNDS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
           </label>}
           {event === 'stage_updated' && <label className="text-xs text-ui-body">Confirmed stage
-            <select value={stage} onChange={(e) => setStage(e.target.value)} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2">{STAGES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+            <select value={stage} onChange={(e) => { setStage(e.target.value); setStartTime(''); }} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2">{STAGES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
           </label>}
           {event === 'stage_updated' && stage === 'closed' && <label className="text-xs text-ui-body">Confirmed outcome
             <select required value={outcome} onChange={(e) => setOutcome(e.target.value)} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2"><option value="">Choose outcome</option>{['rejected', 'withdrawn', 'offer_accepted', 'offer_declined', 'ghosted'].map((key) => <option key={key} value={key}>{key.replaceAll('_', ' ')}</option>)}</select>
           </label>}
           {needsDeadline && <label className="text-xs text-ui-body">{['reminder_set', 'cadence_resumed'].includes(event) ? 'Next action date' : (event === 'interview_scheduled' || (event === 'stage_updated' && stage !== 'assessment')) ? 'Confirmed interview date' : 'Confirmed assessment deadline'}
-            <input required type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2" />
+            <input required type="date" value={deadline} onChange={(e) => { setDeadline(e.target.value); setStartTime(''); }} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2" />
           </label>}
+          {scheduling && <label className="text-xs text-ui-body">Confirmed start time (optional) · {settings.timezone}
+            <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2" />
+          </label>}
+          {event === 'interview_cancelled' && <p className="text-xs text-ui-body">Record only a confirmed cancellation. For a new date, choose Interview scheduled instead.</p>}
           {(hasExpected || event === 'application_submitted') && <label className="text-xs text-ui-body">{event === 'application_submitted' ? 'Posting closes / review starts after (optional)' : 'Employer response date (optional)'}
             <input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2" />
           </label>}

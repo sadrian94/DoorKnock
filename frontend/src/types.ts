@@ -88,6 +88,7 @@ export interface NextAction {
   days_without_progress?: number;
   status_review_required?: boolean;
   current_stage?: string;
+  interview?: { event_id: string; stage: string | null; date: string; starts_at: string | null; recorded_on: string };
   upcoming_actions?: PlannedAction[];
   application_id: string;
   job_id: string;

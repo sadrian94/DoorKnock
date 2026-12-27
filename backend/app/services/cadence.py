@@ -7,8 +7,9 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 import json
 import uuid
+from zoneinfo import ZoneInfo
 
-from ..clock import local_today, local_date_of, utc_now
+from ..clock import get_time_settings, local_today, local_date_of, utc_now
 from ..database import get_db
 from . import submission
 
@@ -19,6 +20,7 @@ EVENT_LABELS = {
     'message_received': 'Substantive reply received',
     'acknowledgement': 'Acknowledgement received',
     'interview_scheduled': 'Interview scheduled',
+    'interview_cancelled': 'Interview cancelled',
     'interview_completed': 'Interview completed',
     'thank_you_sent': 'Thank-you sent',
     'assessment_assigned': 'Assessment assigned',
@@ -171,6 +173,18 @@ def correct_timeline_event(application_id, event_id, restore=False):
             message = 'Timeline event already restored.' if restore else 'Timeline event already deleted.'
         return {'event_id': event_id, 'message': message}
 
+def _interview_instant(day, value, zone):
+    if zone != get_time_settings()['timezone']:
+        raise ValueError('Time zone changed. Refresh and confirm the local interview time.')
+    wall = datetime.fromisoformat(f'{day}T{value}')
+    local = wall.replace(tzinfo=ZoneInfo(zone))
+    instant = local.astimezone(timezone.utc)
+    if (instant.astimezone(local.tzinfo).replace(tzinfo=None) != wall
+            or local.utcoffset() != local.replace(fold=1).utcoffset()):
+        raise ValueError('This time is skipped or repeated during a clock change. Confirm the date only.')
+    return instant.isoformat()
+
+
 def next_action(application: dict, events: list[dict], messages: list[dict],
                 contact_available: bool, today: date | None = None, *, include_preview=True) -> dict:
     today = today or local_today()
@@ -181,7 +195,7 @@ def next_action(application: dict, events: list[dict], messages: list[dict],
                   current_stage=application['current_stage'], upcoming_actions=[])
     result['postponement_count'] = 0
     result.update(status_check_count=0, days_without_progress=0, status_review_required=False)
-    progress_events = {'application_submitted', 'message_received', 'interview_scheduled',
+    progress_events = {'application_submitted', 'message_received', 'interview_scheduled', 'interview_cancelled',
                        'interview_completed', 'assessment_assigned', 'assessment_submitted',
                        'follow_up', 'thank_you_sent', 'status_checked'}
     for event in events:
@@ -243,13 +257,20 @@ def next_action(application: dict, events: list[dict], messages: list[dict],
         kind = event['event_type']
         meta = dict(_metadata(event), _sequence=sequence)
         day = event_day(event.get('occurred_at'))
+        if kind == 'interview_cancelled':
+            # Backfills and restored events can change the schedule preceding a cancellation.
+            if not pending_task or pending_task[1] != 'interview_scheduled':
+                continue
+            scheduled = events[pending_task[2]['_sequence']]
+            if not scheduled.get('id') or scheduled['id'] != meta.get('cancelled_interview_id'):
+                continue
         transitioned = event.get('to_stage') and event.get('to_stage') != event.get('from_stage')
-        if transitioned or kind in ('interview_completed', 'assessment_submitted'):
+        if transitioned or kind in ('interview_completed', 'interview_cancelled', 'assessment_submitted'):
             pending_task = None
         if kind in ('interview_scheduled', 'assessment_assigned'):
             pending_task = (day, kind, meta, event.get('title', ''))
         if kind in ('outreach_sent', 'message_received', 'interview_scheduled',
-                    'interview_completed', 'assessment_assigned', 'assessment_submitted',
+                    'interview_completed', 'interview_cancelled', 'assessment_assigned', 'assessment_submitted',
                     'application_submitted'):
             # Repeated outreach cannot reset a cycle, but correcting the current
             # stage back to Contacted explicitly starts a new one.
@@ -278,6 +299,13 @@ def next_action(application: dict, events: list[dict], messages: list[dict],
     if latest:
         anchor, phase, meta, event_title = latest
         basis = EVENT_LABELS.get(phase, event_title or 'Stage progressed')
+    if pending_task and phase == 'interview_scheduled':
+        event = events[meta['_sequence']]
+        start = meta.get('interview_at')
+        deadline = event_day(start or meta.get('due_date'))
+        if deadline and event.get('id') and anchor:
+            result['interview'] = dict(event_id=event['id'], stage=meta.get('interview_stage') or event.get('to_stage'),
+                                       date=deadline.isoformat(), starts_at=start, recorded_on=anchor.isoformat())
     if not anchor:
         return finish('record_review', reason='Confirm the actual event date; the record has no reliable date.', basis=basis)
     result['meaningful_date'] = anchor.isoformat()
@@ -322,8 +350,10 @@ def next_action(application: dict, events: list[dict], messages: list[dict],
     if paused:
         return finish('paused', reason='Active follow-ups are paused. The application stage and outcome are unchanged.', basis=basis)
 
+    if phase == 'interview_cancelled':
+        return finish('record_review', reason='Interview cancelled. Confirm any new arrangements before recording another date.', basis=basis)
     if phase == 'interview_scheduled':
-        deadline = event_day(meta.get('due_date'))
+        deadline = event_day(meta.get('interview_at') or meta.get('due_date'))
         if not deadline:
             return finish('record_review', reason='Confirm the interview date from the original invitation.', basis=basis)
         if deadline < today:
@@ -446,6 +476,16 @@ def record_event(application_id, event_type, occurred_at=None, **fields):
                 'cadence_resumed': 'action_date', 'reminder_set': 'action_date'}
     if event_type in required and not fields.get(required[event_type]):
         raise ValueError('A confirmed date is required for this event')
+    wall_time = fields.pop('interview_time', None)
+    zone = fields.pop('interview_timezone', None)
+    if wall_time is not None or zone is not None:
+        if event_type != 'interview_scheduled' or not wall_time or not zone:
+            raise ValueError('A start time and time zone belong to an interview schedule.')
+        fields['interview_at'] = _interview_instant(fields['due_date'], wall_time, zone)
+        if datetime.fromisoformat(fields['interview_at']) < instant:
+            raise ValueError('Interview start cannot precede scheduling.')
+    if bool(fields.get('cancelled_interview_id')) != (event_type == 'interview_cancelled'):
+        raise ValueError('Choose the current interview to cancel.')
     selected = {kind: fields.pop('submitted_' + kind) for kind in ('resume', 'cover_letter')
                 if fields.get('submitted_' + kind) is not None}
     if selected and event_type != 'application_submitted':
@@ -467,6 +507,14 @@ def record_event(application_id, event_type, occurred_at=None, **fields):
         candidates = conn.execute('SELECT * FROM timeline_events WHERE application_id=? AND event_type=? AND occurred_at=?', (application_id, event_type, occurred)).fetchall()
         if any(visible_event(row) and {k: v for k, v in _metadata(dict(row)).items() if not k.startswith('_')} == meta for row in candidates):
             return next(item for item in schedules(conn) if item['application_id'] == application_id)
+        if event_type == 'interview_cancelled':
+            current = next(item for item in schedules(conn) if item['application_id'] == application_id)
+            if current.get('interview', {}).get('event_id') != fields['cancelled_interview_id']:
+                raise ValueError('Interview changed. Refresh and check the current schedule.')
+            scheduled = conn.execute('SELECT occurred_at FROM timeline_events WHERE id=?',
+                                     (fields['cancelled_interview_id'],)).fetchone()
+            if instant < datetime.fromisoformat(scheduled['occurred_at']):
+                raise ValueError('Cancellation cannot precede scheduling.')
         if event_type == 'application_submitted':
             meta['_submission'] = submission.snapshot(conn, application_id, selected)
         meta['_recorded_day'] = local_date_of(occurred)

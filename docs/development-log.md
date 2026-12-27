@@ -4,7 +4,7 @@ Updated 2026-12-27 · [Roadmap](roadmap.md) · [Project guide](../README.md)
 
 ## Release state
 
-Rounds 6.5–6.8 ship together in the discovery and record review release. The GitHub base is **ce6c4b7** (Round 6 and the dashboard follow-up), equivalent to local **a304675**. The older checkout at **0cf8fbe** needs reconciliation before using it for a direct push.
+Round 7 adds interview preparation and feedback. Rounds 6.5–6.8 shipped together at **b3ef483**, equivalent to local **03d9c17**. The older checkout at **0cf8fbe** needs reconciliation before using it for a direct push.
 
 | Work | Commit | Delivery | Backend / frontend tests at that milestone |
 | --- | --- | --- | --- |
@@ -20,9 +20,20 @@ Rounds 6.5–6.8 ship together in the discovery and record review release. The G
 | Round 6.5 | Included in 6.8 | Record review and skill names | 441 in eight groups / 61 |
 | Round 6.6 | Included in 6.8 | Automated job discovery | 461 in nine groups / 61 |
 | Round 6.7 | Included in 6.8 | Source handoff and recommendations | 483 in nine groups / 61 |
-| Round 6.8 | This release | Discovery reliability, 2026-12-27 | 508 / 61 |
+| Round 6.8 | b3ef483 | Published 2026-12-27 | 508 / 61 |
+| Round 7 | This release | Interview preparation, 2026-12-27 | 524 / 62 |
 
 Counts describe separate runs and must not be added across rounds. Round 2 and Round 3 share one commit. The Typst literal tilde fix c9c6a8f preceded Round 1.
+
+## Round 7 - Interview preparation and feedback
+
+**Entry and schedule.** [Interview prep](../frontend/src/components/InterviewPrep.tsx) opens from an active invitation. The original event ID ties the brief to a meeting. The separate progress form accepts an optional local start time and a confirmed cancellation. The dashboard sorts same-day interviews by known start times. Elapsed starts leave the upcoming slot without implying completion.
+
+**Preparation.** The [local reader](../backend/app/services/interview.py) checks the selected application and active event, matches skill terms to eligible examples and verifies the recorded resume version and digest. An analysis-only topic, a missing example and an unavailable resume are distinct states. Keyword matches still require judgment.
+
+**Feedback.** The [guide](../workflow.md#interview-preparation-and-feedback) describes one-question practice and a five-question mock. The copy action includes local identifiers and instructions. The brief reads only validated practice summaries. Practice stays separate from employer events.
+
+**Verification.** [Synthetic tests](../tests/test_interview_prep.py) cover time changes, replacement and cancellation, stale links, evidence filtering, a changed PDF and malformed summaries. Chrome at 375 and 1280 pixels exercised both modes, a simulated clipboard and refresh after rescheduling. The tests compare application, timeline and outreach records before and after preparation. A live chat coaching session remains unverified.
 
 ## Round 6.8 - Discovery reliability
 

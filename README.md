@@ -71,6 +71,12 @@ Use **Sort by** to switch between **Picks first** and **Newest first**. Changing
 
 If direct HiringCafe access fails, ChatGPT can [preview public HiringCafe results in DoorKnock](workflow.md#hiringcafe-search-handoff). Adding them to the inbox requires a separate explicit request. This does not import them into Saved.
 
+### Prepare for an interview
+
+Open **Dashboard → Coming up next → Open interview record → Interview prep**. You can also open the brief from the scheduled task or job details. Use **Update progress → Interview scheduled** only for a confirmed invitation. Enter the date and, if known, the start time in the displayed time zone.
+
+Compare role keywords with local examples and the resume recorded at submission. Choose **One question** or **Five-question mock**, then **Copy practice request** and paste it into DoorKnock chat. Answers stay in the conversation. Use **Refresh prep** to see available feedback after practice. See the [interview guide](workflow.md#interview-preparation-and-feedback).
+
 ### Make a case you can defend
 
 Open **Saved → Job discovery** to search job descriptions across all stages, including closed applications. Enable **Possible duplicates only** to compare similar listings and open their original records.

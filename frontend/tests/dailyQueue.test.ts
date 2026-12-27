@@ -1,11 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { partitionActions, nextSelection } from '../src/lib/dailyQueue.ts';
+import { partitionActions, nextInterview, nextSelection } from '../src/lib/dailyQueue.ts';
 import type { NextAction } from '../src/types.ts';
 
 const action = (id: string, date: string | null, kind: NextAction['kind'] = 'followup', state: NextAction['state'] = 'waiting'): NextAction => ({
   application_id: id, job_id: id, title: 'Analyst', company: 'Example', kind, date, state,
   label: kind, due_date: null, reason: 'Confirmed event', basis: 'Application submitted', followup_count: 0,
+});
+
+test('upcoming interviews respect time, keep date-only entries and never mark completion', () => {
+  const date = '2026-10-14';
+  const items = [null, '15:00', '21:00', '19:00'].map((time, i) => ({
+    ...action(String(i), date, 'interview'), due_date: date,
+    interview: { stage: 'team_match', recorded_on: date, date, event_id: String(i),
+      starts_at: time && date + 'T' + time + ':00Z' },
+  }));
+  const zone = 'America/Chicago';
+  assert.equal(nextInterview(items, zone, new Date(date + 'T17:00Z')).item.job_id, '3');
+  assert.equal(nextInterview(items, zone, new Date(date + 'T22:00Z')).item.job_id, '0');
+  assert.equal(nextInterview(items, zone, new Date('2026-10-15T12:00Z')), undefined);
+  assert.ok(items.every(item => item.kind === 'interview'));
 });
 
 test('today uses the selected timezone, with date first, same-day priority and undated last', () => {

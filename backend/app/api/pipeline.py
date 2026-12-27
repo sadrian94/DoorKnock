@@ -1,8 +1,8 @@
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from .. import crud
 from ..config import CORS_ORIGINS
-from ..services import archive_review, cadence
+from ..services import archive_review, cadence, interview
 from ..models import StageTransitionRequest, CadenceEventRequest
 
 router = APIRouter(prefix="/api/pipeline", tags=["pipeline"])
@@ -24,12 +24,26 @@ class ArchiveSelection(BaseModel):
     items: list[ArchiveItem] = Field(min_length=1, max_length=100)
 
 
-def _local_review(request: Request, operation, argument):
+def _require_local(request: Request, action: str):
     if (not request.client or request.client.host not in ('127.0.0.1', '::1')
             or request.headers.get('host') not in {origin.split('://')[1] for origin in CORS_ORIGINS}
             or request.headers.get('origin') not in CORS_ORIGINS
-            or request.headers.get('x-doorknock-action') != 'archive-review'):
+            or request.headers.get('x-doorknock-action') != action):
         raise HTTPException(403, 'Use the local dashboard.')
+
+
+@router.post('/applications/{application_id}/interview-prep/{event_id}')
+def prepare_interview(application_id: str, event_id: str, request: Request, response: Response):
+    _require_local(request, 'interview-prep')
+    response.headers['Cache-Control'] = 'no-store'
+    result = interview.prepare(application_id, event_id)
+    if result is None:
+        raise HTTPException(409, 'Interview changed or is no longer scheduled. Refresh the original record.')
+    return result
+
+
+def _local_review(request: Request, operation, argument):
+    _require_local(request, 'archive-review')
     try:
         return operation(argument)
     except archive_review.ReviewConflict:
