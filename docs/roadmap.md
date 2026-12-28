@@ -1,8 +1,22 @@
 # DoorKnock roadmap
 
-Updated 2026-12-27 · [Development log](development-log.md) · [Workflow](../workflow.md)
+Paused 2026-12-28 · [Handoff](../HANDOFF.md) · [Development log](development-log.md) · [Workflow](../workflow.md)
 
 **Round 8.2 connects [employer board discovery](../workflow.md#employer-board-discovery) with the local [daily plan](../workflow.md#daily-plan).** Keep daily checks off until direct board connectivity is verified.
+
+## Restart priorities
+
+These are proposals. This roadmap does not authorize changes to a checkout, schedule, job record or external service.
+
+| Order | Proposed outcome | Acceptance check |
+| --- | --- | --- |
+| P0 · Reproduce 8.2 | Use a clean checkout. Review the handoff documents separately. Give each chosen editor or model the same read-only task. | Each identifies the same branch, commit and scope. Build and test with a stable frontend. Use synthetic records. |
+| P0 · Check integrations | Separate network policy failures from source failures. Recheck Edge startup and interactive interview practice independently. | Record source, time, count or error. Exercise a populated board, an empty result and a failed refresh. Check that skipped questions are absent from practice summaries. |
+| P1 · Round 8.3 application preparation | Combine existing readiness, evidence, document verification and answer preview for **one selected role**. Show unresolved decisions and the source of each suggestion. | Stop on a changed PDF, conflicting answer or mismatched role. Preview makes no employer request. Cancelling leaves submission state and timeline unchanged. |
+| P2 · Discovery quality | Compare ranked picks and newest-first across several employers with verified location requirements. | Show sample size, duplicate picks, missed restrictions and unknowns separately. Track useful roles reviewed per session. |
+| P3 · Follow-up and learning | Review suggested replies and interview practice needs from confirmed records. | Keep messages as drafts. Distinguish missing data from negative outcomes. Compare outcomes only with dated cohorts and adequate coverage. |
+
+**Measure before expanding automation.** Compare the old and proposed preparation paths on the same synthetic jobs. Record repeated questions, manual edits, missing facts, wrong attachments and preparation time. Resolve incorrect documents and unsupported claims before expanding scope. Defer automatic submission, permanent account linking and replication of personal data.
 
 ## Current direction
 
@@ -25,7 +39,8 @@ Updated 2026-12-27 · [Development log](development-log.md) · [Workflow](../wor
 
 ### Release and maintenance
 
-- [x] Reconcile the original checkout with GitHub history. The pre-development baseline matched GitHub at `5100b13`. The backup retained the earlier checkout.
+- [x] Reconcile the historical Round 7 baseline at `5100b13`. The backup retained the earlier checkout.
+- [x] Reconcile the original Windows checkout to Round 8.2 `2f397cf` with a verified backup; publish the documentation-only handoff. Verify the chosen checkout and remote again before new development. [Recovery notes](../HANDOFF.md)
 - [x] Recheck Chrome radio controls individually and in a browser test group. No timeout change required.
 - [ ] Align the [local application workflow](../.agents/skills/doorknock-apply/SKILL.md) with the [form guide](apply.md) on SESSION, US scope, native radio groups and linked single-choice listboxes. Retain manual handling for unsupported controls.
 - [ ] Recheck Edge startup and a representative Workday form with synthetic data in an authorized environment. Document unsupported widgets.

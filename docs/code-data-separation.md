@@ -1,76 +1,26 @@
-# Architecture Guide: Separation of System and Data (系統與數據分治)
+# System and candidate data
 
-## 1. Core Architectural Philosophy
+[Handoff](../HANDOFF.md) · [Agent rules](../AGENTS.md) · [Evidence schema](evidence-schema.md)
 
-In DoorKnock, **System** and **Data** are strictly decoupled into two isolated realms:
+## 1. What belongs in a development checkout
 
-```text
-┌────────────────────────────────────────────────────────┐
-│               DOORKNOCK SYSTEM (Tracked in Git)        │
-│                                                        │
-│  - backend/          (Engines, FastAPI endpoints)      │
-│  - frontend/         (React + Tailwind UI)             │
-│  - templates/        (Typst & Jinja2 layouts)          │
-│  - .agents/skills/   (Agent workflows & rules)         │
-│  - docs/ & tests/    (Specifications & test suites)    │
-│                                                        │
-│  * 100% Candidate-Agnostic, Reusable, Open-Source Ready│
-└───────────────────────────┬────────────────────────────┘
-                            │ Dynamic Runtime Injection
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│           CANDIDATE TRUTH DATA (Ignored in Git)        │
-│                                                        │
-│  workspace/                                            │
-│  ├── profile.yaml                                      │
-│  │   (Name, phone, email, links, project URLs)        │
-│  ├── master_evidence/master_evidence.yaml             │
-│  │   (Full factual employment & degree history)        │
-│  ├── applications/                                     │
-│  │   (Generated PDFs, Typst source, tailored metadata) │
-│  └── interviews/                                       │
-│      (Interview prep materials & practice progress)    │
-│                                                        │
-│  * Strictly Local, Zero PII Leaks, Total Privacy       │
-└────────────────────────────────────────────────────────┘
-```
+| Location | Purpose | Transfer rule |
+| --- | --- | --- |
+| `backend/`, `frontend/`, `tests/`, `docs/`, DoorKnock workflows | Reusable code, templates, synthetic tests and instructions | Transfer through Git. Review editor integrations before enabling them. |
+| `workspace/profile.yaml` | Identity, links, preferences and confirmed reusable answers | Private. Resolve at runtime. |
+| `workspace/master_evidence/master_evidence.yaml` | Verified experience, skills and sources | Private. Preserve independently of the jobs database. |
+| `workspace/applications/`, `workspace/interviews/` | Versioned documents, interview materials and practice summaries | Private. Preserve versions, manifests and links to job IDs. |
+| `workspace/time-settings.json`, other workspace directories | Timezone, general resumes and historical backups | Private. Preserve together with the workspace. |
+| `data/` | SQLite records, contacts, drafts and local integration state | Private. Use a consistent database backup with writers stopped. Check for pending WAL data. |
+| `.env`, credentials and browser sessions | Provider and account access | Keep local. Reconfigure only on a trusted machine. |
+| `scratch/`, caches, build outputs and dependencies | Temporary material that may include private previews | Exclude from source handoffs. Rebuild dependencies from lockfiles. |
 
-- **System (The Engine)**: Candidate-agnostic logic, compilation pipelines, UI state machines, prompt structures, and typing contracts. Contains zero personal names, phone numbers, emails, or specific work metrics.
-- **Data (The Truth)**: Candidate evidence, verified background, contact information, and output artifacts. Stored exclusively under the gitignored `workspace/` directory.
+## 2. Before opening a different editor
 
----
-
-## 2. Five Defense-in-Depth Mechanisms to Prevent PII Leaks
-
-To ensure no personal information accidentally leaks into the `frontend/`, `backend/`, `.agents/skills/`, or git-tracked repository, DoorKnock implements a 5-layer defense strategy:
-
-### Layer 1: The Root Agent Contract (`AGENTS.md`)
-Every autonomous AI assistant (Antigravity, Codex, Hermes, Claude) reads `AGENTS.md` at the repository root as its highest-priority operating manual before writing code.
-- **Rule**: Explicitly bans hardcoding personal names, phone numbers, emails, real companies, or specific metrics into source code, prompts, configs, and skills.
-- **Rule**: Mandates that all candidate facts must resolve dynamically from `workspace/`.
-
-### Layer 2: Automated PII Leak Guard in CI / Pytest (`tests/test_pii_leak_guard.py`)
-DoorKnock incorporates an automated test that runs on every local test run and CI build:
-- Dynamically parses sensitive tokens from `workspace/profile.yaml` (full name, email, phone digits, personal URLs).
-- Recursively scans all tracked files in `backend/`, `frontend/`, `.agents/skills/`, `docs/`, and `tests/`.
-- If any tracked file contains a candidate PII token, the test **immediately fails** and prints the exact offending file and line.
-
-### Layer 3: Abstract Schemas & Dynamic URL Registries
-Instead of hardcoding personal logic in engines or prompts:
-- **LLM Prompts**: Use generic schema placeholders (e.g., `<Employer Name from Candidate's Master Resume>`, `<University Name from Master Resume>`) rather than example company names.
-- **Project URL Resolution**: Uses `workspace/profile.yaml` as a metadata registry. Project links are matched dynamically via name and keywords (`projects_meta`), removing all hardcoded GitHub URLs from Python code.
-- **Display Naming**: System defaults to `"Candidate"` if profile metadata is absent.
-
-### Layer 4: Synthetic Test Fixtures Mandate
-Unit and integration tests must never use live candidate credentials:
-- All test fixtures in `tests/` use fictional personas (e.g., `Alex Taylor`, `Jane Doe`, `alex.taylor@example.com`, `(555) 019-2834`).
-- Fictional institutions and employers (e.g., `Apex Logistics`, `Global Tech University`, `Summit Commercial Property Group`) are used in compilation test suites.
-
-### Layer 5: Git Boundary & Pre-Commit Protection
-- **`.gitignore` Isolation**: The entire `workspace/` and `data/` directory trees are permanently gitignored.
-- **Pre-Commit Linting**: Running `uv run pytest tests` before committing verifies that all 18+ tests pass and that zero candidate PII has leaked into git-staged files.
-
----
+1. Open a clean checkout first. Git ignore rules do not control indexing, model context or cloud sync. Verify those settings before opening a personal workspace. Browser-local appearance and ranking choices may need to be set again.
+2. Confirm the project path and database selection. A fresh app can initialize a new database. Keep the existing installation intact and avoid editing the same SQLite file from multiple checkouts.
+3. Use synthetic fixtures for development. For an explicitly authorized private migration, back up the workspace and a consistent copy of the database separately. Verify the destination offline. Compare record counts, a known document version, its checksum and the selected timezone. Preserve the original until the checks pass.
+4. Review `git status --short`, staged changes and the file list. Run `uv run pytest tests`. The [privacy guard](../tests/test_pii_leak_guard.py) checks tracked paths and compares source files with selected private values when available. It suppresses those values in failure output and may skip content comparison without private inputs. A passing guard cannot guarantee that an archive or third-party indexing service excludes personal information.
 
 ## 3. How to Set Up a New Candidate Workspace
 
@@ -97,9 +47,4 @@ To use DoorKnock for a different candidate:
    ```powershell
    uv run pytest tests
    ```
-5. Author the requested document as JSON under the ignored `workspace/` directory, then compile that type:
-   ```powershell
-   uv run python -m app.tailor.cli --job-id <JOB_ID> --document-type resume --authored-json <WORKSPACE_JSON_PATH>
-   ```
-   Use `--document-type cover_letter` for a cover letter. Each type is generated and versioned separately.
-The engine will dynamically adapt to the new candidate's background with zero changes to source code or skills.
+5. For tailored documents, follow the [document workflow](../workflow.md#5-application-documents-agent-conversation-and-web-ui). Keep drafts in the permitted private staging locations and preserve published versions.

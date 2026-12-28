@@ -4,6 +4,10 @@
 
 # DoorKnock
 
+**[Start here for the Round 8.2 handoff · 繁體中文](HANDOFF.md)** · [Release record](docs/development-log.md) · [Restart priorities](docs/roadmap.md#restart-priorities)
+
+Feature development paused on 2026-12-28. The handoff covers the published baseline, resolved historical Git differences, private data boundaries and a read-only first session in a new editor.
+
 Start with the [daily plan](workflow.md#daily-plan) for deadlines, reminders and saved roles. For reviewed browser form filling and local PDF attachments, use the [current form guide](docs/apply.md).
 
 ### Development handoff

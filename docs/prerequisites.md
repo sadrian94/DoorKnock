@@ -8,16 +8,9 @@ This document describes the runtime requirements, core dependencies, and Model C
 
 ## 1. Core runtime
 
-| Component | Required version / specification | Purpose |
-| :--- | :--- | :--- |
-| **Python** | 3.12+ (managed with `uv`) | Backend FastAPI application, AI tailoring engine, and CLI tools. |
-| **Go** | 1.22+ (`go version`) | Runs the official native Go implementation of `github-mcp-server`. |
-| **Node.js** | 20+ (npm) | Frontend Vite, React, and TypeScript application. |
-| **Typst** | `typst==0.15.0` (Python binding) | Core document-layout compiler for the Tailor workflow, with sub-millisecond PDF compilation. |
-| **LinkedIn MCP runtime** | `uvx` (Patchright Chromium) | Runs `mcp-server-linkedin` natively and shares the local signed-in browser profile. |
-| **Gemini API** | `GEMINI_API_KEY` in `.env` | Model service for in-depth job-description analysis and strategy for resumes and cover letters. |
+For a clean checkout use Python 3.11+ with uv, Git and npm. Use Node 22.22.2 to reproduce the Windows test environment. Vite accepts Node 20.19+ on the 20.x line or 22.12+, but the frontend tests also run TypeScript directly in Node. Python 3.12.13, uv 0.12.13 and npm 10.9.7 were installed at handoff. The Python lockfile supplies Typst.
 
----
+**Optional services.** Choose the in-app provider only for AI operations that require it. Gemini uses a local key and Codex uses an authenticated CLI. GitHub MCP, LinkedIn MCP, Sepia and Go tooling are optional. The integration notes below describe previous configurations. Check available tools in the new client before using them. Review any editor configuration before enabling it.
 
 ## 2. Optional Sepia agent skill
 
@@ -94,49 +87,11 @@ Install the complete package rather than an individual wrapper; the operation-sp
 
 ---
 
-## 4. GitHub MCP server (`github-mcp-server`)
+## 4. Optional GitHub MCP server
 
-> **Official source:** [github/github-mcp-server](https://github.com/github/github-mcp-server), the official Go-based GitHub MCP server
->
-> **Configuration path:** `~/.gemini/config/mcp_config.json` (also supports `.vscode/mcp.json`)
+Start with ordinary Git for checkout and history review. If the chosen client needs a GitHub integration, review the [upstream project](https://github.com/github/github-mcp-server) and the existing [editor configuration](../.vscode/mcp.json) before enabling it. Check the client’s actual tools and authorization. Do not assume it reads the VS Code configuration.
 
-### 4.1 Server configuration (native Go binary)
-
-~~~json
-"github-mcp-server": {
-  "command": "github-mcp-server",
-  "args": [
-    "stdio"
-  ],
-  "env": {
-    "GITHUB_PERSONAL_ACCESS_TOKEN": "<YOUR_GITHUB_PERSONAL_ACCESS_TOKEN>"
-  }
-}
-~~~
-
-### 4.2 Roles and capabilities
-
-- **Project evidence review:** Inspect public code repositories to substantiate project claims when preparing resumes and cover letters.
-- **Commit and file search, plus security scanning:** The server includes 82 tools across modules such as `repos`, `issues`, `pull_requests`, `actions`, and `code_security`.
-
-### 4.3 Installation and token requirements
-
-- **Install the binary:** Download a Windows x86_64 binary from GitHub Releases or use `go install`:
-
-  ~~~powershell
-  go install github.com/github/github-mcp-server/cmd/github-mcp-server@latest
-  ~~~
-
-- **Obtain a token and grant permissions:**
-  - If GitHub CLI (`gh`) is installed, you can retrieve its existing authorization with `gh auth token`.
-  - For a manually created personal access token (PAT), grant at least `repo`, `workflow`, `read:org`, and `gist` permissions.
-- **Verify the token scopes:**
-
-  ~~~powershell
-  github-mcp-server list-scopes
-  ~~~
-
----
+For a handoff, use read access to the selected repository. Keep credentials in a trusted credential store. Never print tokens into the terminal transcript, paste them into a prompt, or store them in tracked configuration. Publication requires separate authorization.
 
 ## 5. Candidate single source of truth
 
@@ -151,18 +106,14 @@ DoorKnock follows a strict anti-hallucination rule: generated documents must be 
 
 ## 6. Prerequisites checklist
 
-Before running the full DoorKnock workflow, use these commands to check the application and MCP services:
+Run from the root of a clean checkout. Install Chrome for browser checks. Build once before testing and keep the build unchanged until the suite finishes.
 
-~~~powershell
-# 1. Verify the backend and Typst compilation environment
+```powershell
+uv sync --locked --extra dev
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend test
 uv run pytest tests
+```
 
-# 2. Build the frontend
-cd frontend && npm run build
-
-# 3. Check LinkedIn MCP server status and session
-$env:PYTHONIOENCODING="utf-8"; uvx mcp-server-linkedin@latest --status
-
-# 4. Check the GitHub MCP server and token scopes (82 tools)
-github-mcp-server list-scopes
-~~~
+For Windows cache errors see the [frontend guide](../frontend/README.md). The privacy comparison may skip without local comparison inputs. Record skips separately. For startup and optional AI configuration see [Run it locally](../README.md#run-it-locally).

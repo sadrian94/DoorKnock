@@ -1,8 +1,10 @@
 # DoorKnock development log
 
-Updated 2026-12-27 · [Roadmap](roadmap.md) · [Project guide](../README.md)
+Updated 2026-12-28 · [Handoff](../HANDOFF.md) · [Roadmap](roadmap.md) · [Project guide](../README.md)
 
 ## Release state
+
+**Development paused on 2026-12-28 at Round 8.2.** The original Windows HEAD and cached origin/main had remained at `5100b13` despite Round 8.2 publication. With user authorization, a backup of 53,668 files was copied and verified; 7,590 working, private and handoff-archive file hashes matched. A temporary index based on fetched `2f397cf` confirmed that only eight modified Markdown files and one new HANDOFF.md differed. A backup branch preserved the old HEAD, and a mixed reset aligned only Git metadata and index. This documentation-only handoff commit collects those nine files, with no feature, application data or credential changes. The pre-handoff archive remains historical, not a patch to reapply to the new checkout.
 
 The original checkout was reconciled with GitHub at **5100b13**. Rounds 6.5-6.8 shipped together at **b3ef483**, equivalent to local **03d9c17**. Rounds 7.5 and 8.1 shipped together at **a66abb6**.
 
@@ -23,7 +25,7 @@ The original checkout was reconciled with GitHub at **5100b13**. Rounds 6.5-6.8 
 | Round 6.8 | b3ef483 | Published 2026-12-27 | 508 / 61 |
 | Round 7 | 5100b13 | Published 2026-12-27 | 524 / 62 |
 | Rounds 7.5 and 8.1 | a66abb6 | Published 2026-12-27 | 539 / 62 |
-| Round 8.2 | Based on a66abb6 | Discovery and recommendations, 2026-12-27 | 545 / 62 |
+| Round 8.2 | 2f397cf | Published 2026-12-27 | 545 / 62 |
 
 Counts describe separate runs and must not be added across rounds. Round 2 and Round 3 share one commit. The Typst literal tilde fix c9c6a8f preceded Round 1.
 

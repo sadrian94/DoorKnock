@@ -4,18 +4,12 @@
 
 ---
 
-## 1. 核心運行環境 (Core Runtime)
+## 1. 核心環境
 
-| 組件 | 需求版本 / 規範 | 說明 |
-| :--- | :--- | :--- |
-| **Python** | 3.12+ (使用 `uv` 管理) | 後端 FastAPI、AI Tailor 引擎與 CLI 工具環境。 |
-| **Go** | 1.22+ (`go version`) | 執行官方原生 Go 版 `github-mcp-server`。 |
-| **Node.js** | 20+ (npm) | 前端 Vite + React + TypeScript 應用。 |
-| **Typst** | `typst==0.15.0` (Python 綁定) | 鑄磚 (Frictionless Proof) 核心排版編譯引擎，支援次毫秒級 PDF 編譯。 |
-| **LinkedIn MCP Runtime** | `uvx` (Patchright Chromium) | 原生執行 `mcp-server-linkedin`，共用本機已登入之 Profile。 |
-| **Gemini API** | `GEMINI_API_KEY` (.env) | 驅動履歷與求職信深度 JD 分析與戰略調配之模型服務。 |
-
----
+- 先讀 [交接手冊](../HANDOFF.md)。使用乾淨嘅 Git checkout，保留原本嘅私人資料目錄。
+- Python 要求 3.11 以上。交接時 Windows 安裝咗 Python 3.12.13、uv 0.12.13、Node 22.22.2、npm 10.9.7。建議用同一版 Node，前端測試會直接執行 TypeScript。Typst 由 Python 鎖定檔管理。
+- GitHub MCP、LinkedIn MCP、Go 同 Sepia 均屬可選整合。基本 build 同合成測試唔需要登入私人帳戶。需要 AI 功能時先設定 Gemini 或 Codex CLI。
+- 下文係過往整合配置。換平台後先檢查實際可用工具同權限，唔好假定 ORCA 會讀取 VS Code 設定。
 
 ## 2. Optional Sepia Agent Skill
 
@@ -84,43 +78,11 @@ Install the complete package rather than an individual wrapper; the operation-sp
 
 ---
 
-## 4. GitHub MCP 伺服器 (`github-mcp-server`)
+## 4. 可選 GitHub MCP 整合
 
-> **官方來源**：[github/github-mcp-server](https://github.com/github/github-mcp-server) (Official GitHub Go-based MCP Server)
->
-> **配置位置**：`~/.gemini/config/mcp_config.json`（亦支援 `.vscode/mcp.json`）
+接手時可以先用 Git 檢查版本。如果新平台需要 GitHub 整合，先睇 [上游專案](https://github.com/github/github-mcp-server) 同 [現有編輯器設定](../.vscode/mcp.json)，再核實實際支援嘅工具同權限。唔好假定新平台會讀取 VS Code 設定。
 
-### 4.1 伺服器配置（原生 Go 二進位檔）
-```json
-"github-mcp-server": {
-  "command": "github-mcp-server",
-  "args": [
-    "stdio"
-  ],
-  "env": {
-    "GITHUB_PERSONAL_ACCESS_TOKEN": "<YOUR_GITHUB_PERSONAL_ACCESS_TOKEN>"
-  }
-}
-```
-
-### 4.2 角色與功能
-- **專案佐證檢驗**：檢視公開程式碼庫，以佐證履歷或求職信中的專案主張。
-- **真實 Commit、檔案檢索與安全性掃描**：內建 82 項工具，支援 `repos`、`issues`、`pull_requests`、`actions`、`code_security` 等完整模組。
-
-### 4.3 前置需求維護
-- **二進位檔安裝**：可直接由 GitHub Release 下載 Windows x86_64 二進位檔或使用 `go install`：
-  ```powershell
-  go install github.com/github/github-mcp-server/cmd/github-mcp-server@latest
-  ```
-- **Token 取得與權限要求**：
-  - 若已安裝 GitHub CLI (`gh`)，可直接透過 `gh auth token` 取得現有授權。
-  - 手動產生 PAT 時，需至少勾選 `repo`, `workflow`, `read:org`, `gist` 權限。
-- **Token 驗證指令**：
-  ```powershell
-  github-mcp-server list-scopes
-  ```
-
----
+唯讀交接只需要相關倉庫嘅讀取權限。憑證留喺可信任嘅憑證管理工具，唔好將 token 印到終端紀錄、貼入對話或寫入受 Git 追蹤嘅設定檔。發布需要另外授權。
 
 ## 5. 候選人單一事實來源 (Strict Truth Anchor)
 
@@ -133,21 +95,18 @@ DoorKnock 嚴格貫徹「零捏造 (Anti-Hallucination)」準則，所有文書�
 
 ---
 
-## 6. 前置檢核清單 (Prerequisites Checklist)
+## 6. 新環境驗收
 
-在執行 DoorKnock 完整流程前，可執行以下指令確認系統與 MCP 就緒狀態：
+喺乾淨嘅開發目錄根層執行以下 PowerShell 指令。瀏覽器測試需要 Chrome。先完成 build，測試期間唔好重建前端。
 
 ```powershell
-# 1. 驗證後端與 Typst 編譯環境
+uv sync --locked --extra dev
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend test
 uv run pytest tests
-
-# 2. 驗證前端建構
-cd frontend && npm run build
-
-# 3. 檢查 LinkedIn MCP 伺服器狀態與 Session
-$env:PYTHONIOENCODING="utf-8"; uvx mcp-server-linkedin@latest --status
-
-# 4. 檢查 GitHub MCP 伺服器與授權範圍 (82 項工具)
-github-mcp-server list-scopes
-
 ```
+
+Windows 快取權限有問題時，參考 [前端驗收指南](../frontend/README.md)。乾淨環境缺少私人比對資料時，部分私隱測試可能會跳過。要記錄跳過原因，唔需要為此複製真實資料。
+
+要啟動程式，請先確認資料庫位置同排程設定，再參考 [本機啟動指南](../README.md#run-it-locally)。

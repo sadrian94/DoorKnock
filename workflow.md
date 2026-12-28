@@ -1,5 +1,7 @@
 # DoorKnock Workflow
 
+For the paused release, environment checks and documentation index, begin with the [handoff](HANDOFF.md). The [roadmap](docs/roadmap.md#restart-priorities) keeps proposed work separate from current workflows.
+
 This guide describes the operating paths supported by the current system. Use it when working on a job opportunity in the Web UI or an agent conversation. `AGENTS.md` sets the cross-agent boundaries; the relevant `.agents/skills/doorknock-*/SKILL.md` and current code provide task-specific details. Run only the steps needed for the user's request. Selecting a job does not start every phase automatically.
 
 ## Daily plan
