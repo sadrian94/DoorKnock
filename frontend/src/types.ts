@@ -233,7 +233,13 @@ export interface ApplicationAnalyticsRecord {
   milestones: Partial<Record<ApplicationMilestone, string>>;
 }
 
+export type PlanStep = Pick<NextAction, 'job_id' | 'company' | 'title'> & { action: string } & (
+  | { kind: 'saved'; fit: number; missing: ShortlistRole['missing'] }
+  | { kind: NextAction['kind']; date: string | null; deadline: string | null; starts_at: string | null }
+);
+
 export interface DashboardSummary {
+  daily_plan?: { day: string; steps: PlanStep[]; remaining: number };
   shortlist?: { ranked: ShortlistRole[]; review: ShortlistRole[]; demand?: SkillDemand };
   saved_jobs: number;
   submitted: number;

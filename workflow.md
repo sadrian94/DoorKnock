@@ -2,6 +2,14 @@
 
 This guide describes the operating paths supported by the current system. Use it when working on a job opportunity in the Web UI or an agent conversation. `AGENTS.md` sets the cross-agent boundaries; the relevant `.agents/skills/doorknock-*/SKILL.md` and current code provide task-specific details. Run only the steps needed for the user's request. Selecting a job does not start every phase automatically.
 
+## Daily plan
+
+Open **Dashboard → Today’s plan** or ask the local agent what to do today. Run `uv run python backend/scripts/daily_plan.py` for the same saved-fit order as JSON. The command opens an existing local SQLite database read-only. An absent database means the records are unavailable. It never creates an empty pipeline.
+
+The plan follows the configured timezone. It puts interview preparation and assessments first when their preparation windows open, then due reminders and undated reviews. Deadlines use the event date. Other reminders use the action date. Each job appears once. The first three suggestions expand to keep all active deadlines visible. Eligible saved jobs fill spare slots. Browser-only ranking preferences affect the shortlist comparison. A fit score cannot establish eligibility or current availability.
+
+Open a row to inspect the timeline or saved job. Refresh after a date change. Report elapsed interviews as needing confirmation until the applicant records what happened. The plan does not start searches, inspect email, submit applications or send messages.
+
 ## 1. Choose the path by intent
 
 | Goal | Path | Done when |

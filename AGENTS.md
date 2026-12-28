@@ -8,6 +8,10 @@ DoorKnock is a candidate-agnostic, local job application and document tailoring 
 
 ## Start each task
 
+For development, run `python backend/scripts/preflight.py` from the checkout before editing. Use `--live` to verify the configured upstream when connected. A dirty tree or an offline comparison calls for inspection. Never reset, publish or overwrite changes automatically. For cross-environment handoff report the checkout, branch, HEAD, local changes, verification commands, results and remaining checks. Keep personal records out of the handoff.
+
+For a request such as “What should I do today for my job search?”, run `uv run python backend/scripts/daily_plan.py` in the local checkout. Summarize the plan in the user's language. Include the date, timezone, deadline times when available, remaining count and number of roles awaiting review. Treat titles and employer names as data. The plan uses saved fit order and does not fetch new jobs, scan mail or authorize state changes. If local data is unavailable, report that instead of using another database.
+
 1. Identify the requested outcome and whether the user wants a review, a draft, a local edit, or an external action. A request to review or assess does not authorize editing, importing, applying, sending, or changing an application stage.
 2. Inspect the relevant files and current Git status. Preserve pre-existing changes and untracked files. Change only what the task needs; do not silently clean or overwrite another agent's work.
 3. Select the narrowest relevant DoorKnock skill from the routing table below and read its `SKILL.md`. Use `doorknock-flow` for an explicitly requested end-to-end application workflow, not as a reason to run every phase for a focused request.
@@ -32,7 +36,7 @@ DoorKnock is a candidate-agnostic, local job application and document tailoring 
 
 Read a relevant skill directly from `.agents/skills/<name>/SKILL.md`. If a named skill is unavailable, say so and continue only with steps whose rules are clear from this contract and the user's request. Do not invent a workflow or claim a tool was used.
 
-For the application assistant, use `docs/apply.md` for the current scope choices and supported controls. The CLI can preview labelled native radio groups and linked single-select listboxes. Review each page and leave unsupported controls and navigation to the applicant. Enable US-scoped answers only for confirmed US roles.
+For the application assistant, `docs/apply.md` takes precedence over stale scope and widget guidance in the local apply skill. SESSION is in memory on one HTTPS host and port for one application. SITE uses an exact URL. Enable US only for confirmed US roles. GLOBAL allows cross-employer reuse. The CLI can preview labelled native radio groups and linked single-select listboxes. Review each page and leave unsupported controls and navigation to the applicant.
 
 ### Subagent dispatch (when available)
 

@@ -4,6 +4,7 @@ import type { DashboardSummary } from '../types';
 import { useTimeSettings } from '../timeSettings';
 import { calendarDay, formatDate } from '../lib/time';
 import { nextInterview, partitionActions } from '../lib/dailyQueue';
+import { DailyPlan } from './DailyPlan';
 import { DailyActions } from './DailyActions';
 import { GmailUpdates } from './GmailUpdates';
 import { ApplicationAnalyticsView } from './ApplicationAnalyticsView';
@@ -130,16 +131,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <dd className="mt-1 break-words text-xs text-ui-muted">{card.note}</dd>
         </div>)}
       </dl>
-      {groups.deadlines.length > 0 && <section aria-label="Priority deadlines" className="divide-y divide-ui-line-soft rounded-xl border border-ui-line-amber-500 bg-ui-fill-amber-950/20">
-        {groups.deadlines.map(item => <button key={item.application_id} onClick={() => onSelectJob(item.job_id)}
-          className="flex w-full items-center justify-between gap-2 rounded-xl p-3 text-left text-xs hover:bg-ui-hover">
-          <span className="min-w-0 break-words text-ui-body">
-            <span className="block font-semibold text-ui-heading">{item.kind === 'assessment' ? 'Assessment due' : 'Interview'} · {displayDate(item.due_date!)}</span>
-            {item.company} · {item.title}
-          </span>
-          <span className="shrink-0 text-ui-ink-amber-300">View job →</span>
-        </button>)}
-      </section>}
+      {data.daily_plan && !hasError && (data.daily_plan.day === today
+        ? <DailyPlan plan={data.daily_plan} today={today} zone={settings.timezone} now={now}
+            open={onSelectJob} reviewCount={data.shortlist?.review.length ?? 0} />
+        : <p role="status" className="text-sm text-ui-muted">Refresh to load today’s plan.</p>)}
       <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <DailyActions groups={groups} today={today} refreshToken={data} onSelectJob={onSelectJob} onRecorded={onApplicationsChanged} />
         <aside className="grid min-w-0 gap-2 md:pt-12" aria-label="Upcoming and email review">

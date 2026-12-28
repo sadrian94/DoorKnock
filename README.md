@@ -4,7 +4,13 @@
 
 # DoorKnock
 
-For reviewed browser form filling and local PDF attachments, see the [application assistant](.agents/skills/doorknock-apply/SKILL.md).
+Start with the [daily plan](workflow.md#daily-plan) for deadlines, reminders and saved roles. For reviewed browser form filling and local PDF attachments, use the [current form guide](docs/apply.md).
+
+### Development handoff
+
+Run `python backend/scripts/preflight.py` before editing. The local report checks branch, HEAD, pending files, tracked private paths and cached divergence. Add `--live` to compare the configured upstream without fetching. Exit 1 means review the report, including expected local edits. Exit 2 means the checkout could not be inspected. A cached zero does not confirm the remote. If automatic detection is inconclusive, set `DOORKNOCK_ENV` to `local` or `cloud` for that session only. The report labels declarations separately.
+
+Share the branch and HEAD, intended changes, test results and outstanding work when changing agents. Confirm the next checkout contains the changes. Uncommitted edits stay in one checkout. Never put personal files or credentials in the handoff.
 
 DoorKnock is a local-first workspace for job applications. Compare a role with your experience, prepare a resume and outreach draft, then keep track of replies and follow-ups.
 

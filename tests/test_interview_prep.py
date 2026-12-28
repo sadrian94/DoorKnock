@@ -162,6 +162,19 @@ def test_keyword_boundaries_and_topic_key_survive_reordering(client):
     assert interview._matches(job, "")[1][0]["key"] == rows[1]["key"]
 
 
+@pytest.mark.parametrize("posting, expected", [
+    ("Use Excel and PowerBI dashboards.", {"Microsoft Excel", "Power BI"}),
+    ("We excelled at Power BI reporting and UAT.", {"Power BI", "User Acceptance Testing (UAT)"}),
+    ("Query BigQuery and PostgreSQL.", {"Google BigQuery"}),
+    ("Write SQL queries and MS Excel macros.", {"SQL", "Microsoft Excel"}),
+])
+def test_topics_distinguish_aliases_substrings_and_analysis_only(client, posting, expected):
+    job = dict(analysis_json='{"technical_skills_required":["SQL","Python"]}', job_description=posting)
+    _, topics = interview._matches(job, "")
+    assert {row["label"] for row in topics if row["mentioned"]} == expected
+    assert not next(row for row in topics if row["label"] == "Python")["mentioned"]
+
+
 def test_resume_matches_submitted_version_only(client):
     bank()
     folder = submission.APPLICATIONS_DIR / "demo"
@@ -250,7 +263,11 @@ def test_dashboard_interview_practice_read_only(client, width):
             def button(name):
                 return page.get_by_role("button", name=name, exact=True)
 
-            button("Open interview record").click()
+            plan = page.locator("section[aria-labelledby=daily-plan]")
+            plan.get_by_text("Prepare for interview", exact=True).wait_for()
+            assert "10:30 AM" in plan.inner_text()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            plan.get_by_role("button").first.click()
             button("Interview prep").click()
             page.get_by_text("10:30 AM", exact=False).first.wait_for()
             page.get_by_text("SQL · Confirmed example", exact=True).click()
@@ -261,8 +278,35 @@ def test_dashboard_interview_practice_read_only(client, width):
             page.get_by_text("View request", exact=True).click()
             request = page.get_by_text("Use doorknock-interview", exact=False)
             assert "five-question mock" in request.inner_text()
+            button("Copy practice request").click()
+            page.get_by_text("Copied. Paste into DoorKnock chat.", exact=True).wait_for()
+            mock_request = page.evaluate("window.practiceRequest")
+            assert event in mock_request and "skip" in mock_request
+            brief = interview.prepare("app", event)
+            assert brief["job_id"] == "job" and brief["progress"]["status"] == "empty"
+            # Simulate the chat writer after a mock. Only answered topics travel back.
+            attempted = ["motivation", "SQL", None, "scenario", "closing"]
+            summary = dict(job_id="job", updated_at=NOW.isoformat(),
+                           practiced_topics=[topic for topic in attempted if topic],
+                           strengths=["Explained a totals check"], practice_needs=["Clarify the impact"],
+                           next_topics=["Discuss a discrepancy"])
+            directory = interview.INTERVIEWS_DIR / ("2026-02-04-demo-analyst-" + sha256(b"job").hexdigest()[:6])
+            directory.mkdir(parents=True)
+            draft = directory / "draft.yaml"
+            draft.write_text(yaml.safe_dump(summary))
+            assert yaml.safe_load(draft.read_bytes()) == summary
+            draft.replace(directory / "progress.yaml")
+            button("Refresh prep").click()
+            page.get_by_text("Explained a totals check", exact=False).wait_for()
+            page.get_by_text("Discuss a discrepancy", exact=False).wait_for()
+            assert "behavioral" not in interview.prepare("app", event)["progress"]["practiced_topics"]
+            assert not writes and snapshot() == before
+            button("Five-question mock").click()
+            if not request.is_visible():
+                page.get_by_text("View request", exact=True).click()
             assert "Example" not in request.inner_text() and "SQL" not in request.inner_text()
             button("One question").click()
+            page.get_by_label("Practice topic").select_option("2")
             assert "Ask one interview question" in request.inner_text()
             assert "application app" in request.inner_text() and event in request.inner_text()
             assert sha256(b"python").hexdigest()[:16] in request.inner_text()

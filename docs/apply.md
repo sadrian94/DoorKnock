@@ -1,5 +1,7 @@
 # Application forms
 
+**Current CLI controls.** Follow [answer memory and multi-page forms](#answer-memory-and-multi-page-forms) if an older agent prompt omits SESSION or US, or labels every radio group as manual. Preview supported labelled controls and leave navigation, consent and unsupported widgets to the applicant. A synthetic form check does not establish compatibility with a particular employer.
+
 Identify employer, requisition, country and requested step. Inspect public forms read-only, including secondary requirements. Use synthetic data only on demo forms.
 
 Read workspace/profile.yaml directly for identity, contact and links. Never use renderer defaults or split a display name into legal names. Use workspace/master_evidence/master_evidence.yaml for education, employment and skills. Follow doorknock-refine for evidence changes.

@@ -7,6 +7,7 @@ from .database import get_db
 from .services import cadence, submission
 from .services.analytics import application_analytics
 from .services.shortlist import daily_shortlist
+from .services.daily_plan import daily_plan
 
 KANBAN_STAGES = [
     "saved",
@@ -180,6 +181,7 @@ def get_dashboard_summary() -> Dict[str, Any]:
         shortlist = daily_shortlist(conn, {row["job_id"] for row in analytics["records"]})
 
     attention_items = cadence.attention()
+    scheduled = cadence.attention(days_ahead=None)
 
     return {
         "saved_jobs": saved_jobs,
@@ -195,7 +197,8 @@ def get_dashboard_summary() -> Dict[str, Any]:
             {"week_start": week, "count": count} for week, count in weeks.items()
         ],
         "attention_items": attention_items,
-        "scheduled_items": cadence.attention(days_ahead=None),
+        "scheduled_items": scheduled,
+        "daily_plan": daily_plan(scheduled, shortlist["ranked"]),
     }
 
 def transition_application_stage(application_id: str, to_stage: str, outcome: Optional[str] = None, note: Optional[str] = None) -> Optional[Dict[str, Any]]:

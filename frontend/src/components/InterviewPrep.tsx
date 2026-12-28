@@ -34,7 +34,7 @@ function Practice({ brief }: { brief: Brief }) {
   const command = 'Use doorknock-interview for DoorKnock job ' + brief.job_id + '. ' +
     'Read the local brief with backend.app.services.interview.prepare for application ' + brief.application_id +
     ' and event ' + brief.interview.event_id + '. If the event or topic is no longer current, stop and ask me to refresh. ' +
-    (mock ? 'Run a five-question mock, one question per turn. Give feedback only at the end on answers I actually give.'
+    (mock ? 'Run a five-question mock, one question per turn. Give feedback only at the end on answers I actually give. Exclude skipped questions from practice history and feedback.'
       : 'Ask one interview question, wait for my answer, then coach me on relevance, evidence and clarity.' +
         (subject ? ' Focus on the topic with key ' + subject.key + '.' : '')) +
     ' Keep my answers in chat. Do not change my application or contact anyone.';

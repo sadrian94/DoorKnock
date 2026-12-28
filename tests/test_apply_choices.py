@@ -168,6 +168,27 @@ def test_no_guessing_for_ambiguous_sensitive_or_unsupported_controls(page):
     assert not rows[0]["value"]
 
 
+def test_workday_style_two_steps_preserve_manual_controls(page):
+    # Representative markup only. All requests are intercepted by the page fixture.
+    page.set_content('<form data-automation-id="applicationForm"><div data-automation-id="formField-country">'
+                     + MENU + '</div><button data-automation-id="bottom-navigation-next-button" '
+                     'type="button" onclick="window.advanced=true">Next</button></form>')
+    rows, controls = apply.scan(page, profile())
+    assert [row["kind"] for row in rows] == ["listbox"]
+    assert apply.fill(page, page.url, rows, controls, {}) == 1
+    assert not page.evaluate("window.advanced")
+    page.goto(ORIGIN + "/questions")
+    page.set_content('<form onsubmit="window.sent=true;return false">' + RADIO +
+                     '<div role="checkbox" aria-checked="false">I agree</div>'
+                     '<button type="submit">Submit</button></form>')
+    assert not any(r["value"] for r in apply.scan(page, profile())[0])
+    rows, controls = apply.scan(page, profile(), country="US")
+    assert apply.fill(page, page.url, rows, controls, {}) == 1
+    assert page.locator('[value="0"]').is_checked()
+    assert page.get_by_role("checkbox").get_attribute("aria-checked") == "false"
+    assert not page.evaluate("window.sent")
+
+
 def test_manually_opened_listbox_can_unmount_after_selection(page):
     page.set_content(MENU.replace("this.hidden=true", "this.remove()"))
     page.locator("#menu").click()

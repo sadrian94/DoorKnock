@@ -2,7 +2,7 @@
 
 Updated 2026-12-27 · [Development log](development-log.md) · [Workflow](../workflow.md)
 
-**Round 7 adds [interview preparation](../workflow.md#interview-preparation-and-feedback).** Confirmed invitations now connect to interview practice and feedback. The next check is a full chat handoff. Direct board connectivity remains a separate open item. Keep daily checks off until verified.
+**Round 8.1 adds a [daily plan](../workflow.md#daily-plan) to the local checkout.** The dashboard and chat command share scheduling and saved-fit rules. Keep daily checks off until direct board connectivity is verified.
 
 ## Current direction
 
@@ -20,13 +20,13 @@ Updated 2026-12-27 · [Development log](development-log.md) · [Workflow](../wor
 | State restrictions | [Remote review](../backend/app/services/discovery_review.py) flags residence-only rules, exclusions and contradictory locations. Restricted leads remain accessible without pick badges. | Compare the summary against employer postings for missing restrictions and conflicting work modes. |
 | Ranking | The preference breakdown explains net points and missing data at mobile and desktop widths. Newest first preserves picks across pages. | Keep AI Fit Score separate. Review whether better coverage helps users choose jobs. |
 | Public handoff | The [preview command](../backend/scripts/hiringcafe_inbox.py) and isolated replay retained 12 original links. Malformed input left the snapshot intact. | Continue with public search on request. Account linking remains deferred. |
-| Live connectivity | The local service failed to reach all four sources. Offline tests covered rate limits, recovery, size limits and scheduling. | Verify the local HiringCafe route, Greenhouse, Ashby and a populated Lever board on an authorized network. Confirm one daily check across a process restart in isolation. |
+| Live connectivity | All four local routes failed DNS resolution in the restricted runner. A synthetic board check ran once across two independent processes. | Verify the local HiringCafe route, Greenhouse, Ashby and a populated Lever board on an authorized network. |
 | Recommendation quality | Both orders returned two title and level matches in the first four. Picks first placed them first and second. None had confirmed state eligibility. | Repeat with more sources and employer-verified eligibility. Keep unknowns separate and report the sample size. |
 
 ### Release and maintenance
 
-- [ ] Reconcile the original checkout with GitHub history when writable. Compare with the published tree, preserve local changes and review the candidate-free diff before any authorized release.
-- [ ] Recheck the intermittent Chrome radio-control timeout in isolation and under load. Record timing before changing any timeout.
+- [x] Reconcile the original checkout with GitHub history. The pre-development baseline matched GitHub at `5100b13`. The backup retained the earlier checkout.
+- [x] Recheck Chrome radio controls individually and in a browser test group. No timeout change required.
 - [ ] Align the [local application workflow](../.agents/skills/doorknock-apply/SKILL.md) with the [form guide](apply.md) on SESSION, US scope, native radio groups and linked single-choice listboxes. Retain manual handling for unsupported controls.
 - [ ] Recheck Edge startup and a representative Workday form with synthetic data in an authorized environment. Document unsupported widgets.
 
@@ -36,12 +36,19 @@ Updated 2026-12-27 · [Development log](development-log.md) · [Workflow](../wor
 - [x] Handle date-only invitations, time-zone changes, rescheduling, confirmed cancellation, restored events and completion.
 - [x] Compare posting and analysis topics with eligible evidence and the verified submission PDF. Identify missing examples and uncertain sources.
 - [x] Offer one-question and five-question practice handoffs. Read job-specific feedback without saving answers or changing application history.
-- [ ] Exercise a complete chat session with a synthetic job, including feedback refresh and skipped questions. The browser tests cover the request and summary reader independently.
-- [ ] Review false matches and missed topics on varied job descriptions before expanding keyword matching. Keep recorded and confirmed evidence distinct.
+- [x] Replay a synthetic chat handoff, skipped question and summary refresh in Chrome. The test substitutes a simulated chat writer.
+- [ ] Verify coaching quality and summary authoring with an interactive chat client. Check ambiguous terms against broader job descriptions before expanding topic matching.
+
+## Rounds 7.5 and 8.1
+
+- [x] Add a read-only Git preflight, distinguish cached tracking data from live checks and document agent handoff.
+- [x] Show upcoming deadlines within preparation windows, due reminders and ranked saved roles in one local plan. Keep review-only roles separate.
+- [x] Open the relevant timeline or job from the plan and support a read-only local chat command.
+- [ ] Verify Edge startup and live board access outside the restricted runner before enabling any scheduled discovery.
 
 ## Later proposals
 
-Round 8 would coordinate career assistance across workflows, with reviewable decisions and separate authorization for external actions. Account-linked HiringCafe automation remains deferred unless requested again.
+Round 8.2 would extend discovery after connectivity checks. Later work includes application preparation, communication review, coaching and outcome analysis. Keep decisions reviewable and require separate authorization for external actions. Account-linked HiringCafe automation remains deferred unless requested again.
 
 ---
 

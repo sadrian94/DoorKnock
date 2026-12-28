@@ -4,7 +4,7 @@ Updated 2026-12-27 · [Roadmap](roadmap.md) · [Project guide](../README.md)
 
 ## Release state
 
-Round 7 adds interview preparation and feedback. Rounds 6.5–6.8 shipped together at **b3ef483**, equivalent to local **03d9c17**. The older checkout at **0cf8fbe** needs reconciliation before using it for a direct push.
+The original checkout was reconciled with GitHub at **5100b13**. Rounds 6.5-6.8 shipped together at **b3ef483**, equivalent to local **03d9c17**. The Round 7.5 and 8.1 entries describe local work pending publication.
 
 | Work | Commit | Delivery | Backend / frontend tests at that milestone |
 | --- | --- | --- | --- |
@@ -21,9 +21,31 @@ Round 7 adds interview preparation and feedback. Rounds 6.5–6.8 shipped togeth
 | Round 6.6 | Included in 6.8 | Automated job discovery | 461 in nine groups / 61 |
 | Round 6.7 | Included in 6.8 | Source handoff and recommendations | 483 in nine groups / 61 |
 | Round 6.8 | b3ef483 | Published 2026-12-27 | 508 / 61 |
-| Round 7 | This release | Interview preparation, 2026-12-27 | 524 / 62 |
+| Round 7 | 5100b13 | Published 2026-12-27 | 524 / 62 |
+| Rounds 7.5 and 8.1 | Working tree based on 5100b13 | Local 2026-12-27 | 539 / 62 |
 
 Counts describe separate runs and must not be added across rounds. Round 2 and Round 3 share one commit. The Typst literal tilde fix c9c6a8f preceded Round 1.
+
+## Round 8.1 - Daily plan, 2026-12-27
+
+**Verification.** All 539 backend tests and 62 frontend tests passed. The production build succeeded. Two dependency deprecation warnings and a 509.46 kB main bundle advisory remain. The Windows run used a checkout-local cache and a fresh temporary directory.
+
+```powershell
+$env:UV_CACHE_DIR="$PWD\.uv-cache"
+uv run pytest tests --basetemp=.pytest-tmp/round81-final-01 --durations=10 --tb=short
+```
+
+The dashboard and local chat command share a plan built from scheduled actions and eligible saved roles. The plan preserves all deadlines in their preparation window, includes follow-ups and fills available slots using saved fit. The optional browser comparison remains in the shortlist. Loading a plan never applies for a role or marks an interview complete.
+
+## Round 7.5 - Reliability, 2026-12-27
+
+**Handoff.** The Git preflight reports checkout signals, HEAD, working tree, privacy boundary and cached divergence. Live checks are optional. DNS was unavailable in this runner. GitHub comparison confirmed the baseline independently.
+
+**Discovery.** Public search through ChatGPT returned three listings. Two isolated Inbox replays retained all three links with zero saved jobs or applications. Local HiringCafe, Greenhouse, Lever and Ashby calls failed at DNS. A synthetic daily check survived process restart without a second request. No production schedule was enabled.
+
+**Forms.** Chrome radio and listbox checks took 0.25 s in isolation and 0.26 s in the mixed test group. A two-step synthetic Workday-style form left navigation, consent and submission untouched. Edge closed at startup and a separate temporary profile timed out. Live Workday remains unverified. The apply skill directory was read-only, so the repository contract points to the current controls in the form guide.
+
+**Interview.** Chrome at 375 and 1280 pixels opened the timeline from the plan, copied practice instructions, refreshed a simulated summary with a skipped question and rejected a stale invitation. Synthetic descriptions covered aliases and substring collisions. Conversational coaching quality remains unverified.
 
 ## Round 7 - Interview preparation and feedback
 
