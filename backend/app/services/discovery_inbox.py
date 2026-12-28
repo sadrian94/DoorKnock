@@ -2,6 +2,7 @@
 import asyncio
 from hashlib import sha256
 from collections import Counter
+from contextlib import nullcontext
 from datetime import timedelta
 import json
 import logging
@@ -13,7 +14,7 @@ from .. import clock
 from ..database import get_db
 from . import job_sources as sources
 from . import discovery_review as review
-from .discovery import Catalog, normalized
+from .discovery import Catalog, board_identity, normalized
 from .posting import posting_key
 
 
@@ -96,11 +97,15 @@ def _replace(db, source, listings, now):
         return
     db.execute("UPDATE discovery_sources SET success_at=? WHERE source=?", (now, source))
     first = dict(db.execute("SELECT url_key,first_seen FROM discovery_leads WHERE source=?", (source,)))
+    for url, stamp in list(first.items()):
+        identity = board_identity(url)
+        if identity:
+            first[identity] = min(stamp, first.get(identity, stamp))
     db.execute("DELETE FROM discovery_leads WHERE source=?", (source,))
     for lead in listings:
         key = posting_key(lead["job_url"])
         db.execute("INSERT OR IGNORE INTO discovery_leads VALUES(?,?,?,?)",
-                   (source, key, first.get(key, now), json.dumps(lead)))
+                   (source, key, first.get(board_identity(key) or key, now), json.dumps(lead)))
 
 
 async def run(kind="daily", revision=None):
@@ -131,6 +136,9 @@ async def run(kind="daily", revision=None):
             targets = {sources.HC: None}
         else:
             targets = {b.key: b for b in search.boards}
+            if kind == "retry":
+                failed = {r["source"] for r in db.execute("SELECT source FROM discovery_sources WHERE error IS NOT NULL")}
+                targets = {key: board for key, board in targets.items() if key in failed}
         if not targets:
             raise Conflict
         lease = str(uuid4())
@@ -181,7 +189,11 @@ def decision(key, dismiss):
             db.execute("INSERT OR IGNORE INTO discovery_dismissals VALUES(?,?,?)",
                        (key, json.loads(row[0])["company"], clock.utc_now().isoformat()))
         else:
-            db.execute("DELETE FROM discovery_dismissals WHERE url_key=?", (key,))
+            identity = board_identity(key)
+            keys = [key] if not identity else [
+                r["url_key"] for r in db.execute("SELECT url_key FROM discovery_dismissals")
+                if board_identity(r["url_key"]) == identity]
+            db.executemany("DELETE FROM discovery_dismissals WHERE url_key=?", [(url,) for url in keys])
         db.commit()
 
 
@@ -252,9 +264,10 @@ def _rank(job, search, history):
     return -len(unknown), max(-2, min(2, preference)), reasons
 
 
-def inbox(dismissed=False, offset=0, newest=False):
-    with get_db() as db:
-        db.execute("BEGIN")
+def inbox(dismissed=False, offset=0, newest=False, view="all", *, connection=None):
+    with (get_db() if connection is None else nullcontext(connection)) as db:
+        if not db.in_transaction:
+            db.execute("BEGIN")
         search, revision, row = _settings(db)
         prefs = review.profile_terms(search.use_profile)
         now = clock.local_now()
@@ -271,25 +284,37 @@ def inbox(dismissed=False, offset=0, newest=False):
         boards = {b.key: b for b in search.boards}
         checks = [dict(r) for r in db.execute("""SELECT s.*,count(l.url_key) AS count FROM discovery_sources s
                    LEFT JOIN discovery_leads l ON l.source=s.source GROUP BY s.source ORDER BY s.source""")]
-        ranked, seen = [], set()
+        active, archived, seen = [], [], set()
+        # A board can change host or add an application suffix. Preserve the
+        # oldest observation and any dismissal across simultaneous aliases.
+        aliases = {}
+        for existing in db.execute("SELECT url_key, min(first_seen) AS observed FROM discovery_leads GROUP BY url_key"):
+            identity = board_identity(existing["url_key"])
+            if identity:
+                aliases[identity] = min(aliases.get(identity, existing["observed"]), existing["observed"])
+        hidden_boards = {key for url in hidden if (key := board_identity(url))}
         counts = dict(tracked=0, filtered=0, dismissed=0, active=0)
         for r in db.execute("""SELECT l.*,s.error,s.success_at,
                                min(l.first_seen) OVER (PARTITION BY l.url_key) AS earliest
                                FROM discovery_leads l JOIN discovery_sources s USING(source)
                                ORDER BY s.error IS NOT NULL, s.success_at DESC, l.source, l.url_key"""):
             key = r["url_key"]
-            if key in seen:
+            identity = board_identity(key)
+            unique = identity or key
+            if unique in seen:
                 continue
-            seen.add(key)
+            seen.add(unique)
             lead = json.loads(r["listing"])
-            if any(catalog.jobs[i]["job_url"] and posting_key(catalog.jobs[i]["job_url"]) == key
-                   for i in catalog.index.get(("url", key), [])):
+            lookup = ("board", *identity) if identity else ("url", key)
+            if any((board_identity(catalog.jobs[i]["job_url"]) if identity else posting_key(catalog.jobs[i]["job_url"])) == unique
+                   for i in catalog.index.get(lookup, [])):
                 counts["tracked"] += 1
                 continue
             board = boards.get(r["source"])
             lead["industry"] = board.industry if board else ""
             rank = _rank(lead, search, history)
-            if key in hidden:
+            is_hidden = key in hidden or identity in hidden_boards
+            if is_hidden:
                 counts["dismissed"] += 1
                 if not dismissed:
                     continue
@@ -298,11 +323,11 @@ def inbox(dismissed=False, offset=0, newest=False):
                 continue
             else:
                 counts["active"] += 1
-                if dismissed:
-                    continue
             known, feedback, reasons = rank or (0, 0, [])
-            lead.update(key=key, source=r["source"], first_seen=r["earliest"], stale=bool(r["error"]),
+            first = aliases.get(identity, r["earliest"])
+            lead.update(key=key, source=r["source"], first_seen=first, stale=bool(r["error"]),
                         reasons=reasons)
+            lead["new_today"] = not lead["stale"] and review.local_day(first, now.tzinfo) == now.date()
             lead["success_at"] = r["success_at"]
             lead["check_mode"] = bool((search.modes or search.local_or_remote or search.remote_state)
                                       and not lead["workplace"])
@@ -311,10 +336,22 @@ def inbox(dismissed=False, offset=0, newest=False):
             lead.pop("requirements", None)
             rank_key = (not lead["stale"], not lead["old_snapshot"],
                         lead["remote_status"] != "restricted", lead["remote_status"] != "review",
-                        known, points, feedback, freshness, r["earliest"])
-            ranked.append((rank_key, lead))
-        ranked.sort(key=lambda pair: pair[0], reverse=True)
-        groups = review.highlights(ranked, catalog, dismissed)
+                        known, points, feedback, freshness, first)
+            (archived if is_hidden else active).append((rank_key, lead))
+        active.sort(key=lambda pair: pair[0], reverse=True)
+        groups = review.highlights(active, catalog, False)
+        # Compute on the complete ranked set so filtering cannot promote a duplicate.
+        summary = dict(new_today=sum(x["new_today"] for _, x in active),
+                       picks=sum(x["pick"] for _, x in active),
+                       failed_boards=sum(c["source"] in boards and bool(c["error"]) for c in checks),
+                       pending_boards=len(boards.keys() - {c["source"] for c in checks}),
+                       attempted_day=row.get("attempted_day"))
+        ranked = active
+        if dismissed:
+            ranked = sorted(archived, key=lambda pair: pair[0], reverse=True)
+            groups = review.highlights(ranked, catalog, True)
+        elif view != "all":
+            ranked = [pair for pair in active if pair[1]["pick" if view == "picks" else "new_today"]]
         if newest:
             # Preserve the same picks. Use posting day, keeping missing and future dates last.
             ranked.sort(key=lambda pair: review.posting_order(pair[1]["age_days"]), reverse=True)
@@ -330,6 +367,7 @@ def inbox(dismissed=False, offset=0, newest=False):
         for lead in items:
             lead.pop("group")
         return dict(search=search, revision=revision, checks=checks, counts=counts, items=items, feedback=len(hidden),
+                    summary=summary, total=len(ranked), view="all" if dismissed else view,
                     profile_available=bool(prefs), states=review.STATES, feedback_version=_feedback_version(db),
                     timezone=clock.get_time_settings()["timezone"], offset=offset, newest=newest,
                     running=(row.get("lease_until") or "") > clock.utc_now().isoformat(),

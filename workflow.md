@@ -36,6 +36,19 @@ Both `workspace/` and `data/` are ignored by Git. Tracked code, docs, prompts, a
 
 ## 3. Job research, analysis, and import
 
+### Employer board discovery
+
+Open **Saved Jobs → Discovery Inbox → Search preferences**. Add employer boards, then check the results with **Check boards now**. Daily checks remain optional. They run once per local calendar day at or after the selected hour while the backend is running. The local time zone applies to both the check and the **New today** view.
+
+- **New today** shows matches first observed today in retained snapshots. A listing can have an older publication date. A listing that disappeared from every snapshot can be counted again if it returns.
+- **Picks** shows up to five recommendations from the full ranking before pagination. Unknown eligibility still needs verification. Review remote restrictions, location and pay before saving.
+- **Retry failed boards** contacts only configured employer boards with a recorded error. It leaves successful sources and HiringCafe alone. Respect provider rate limits before retrying. Failed sources keep their previous snapshot for review and cannot supply new matches or picks until they recover.
+- The local plan command includes cached picks and source counts separately from saved jobs. It never runs a search. Saved ranking preferences can use the local profile only if that option is enabled.
+
+For a connectivity check, `uv run python backend/scripts/discover.py --probe` tests three fixed public board samples and a generic public HiringCafe search. It never reads saved criteria or writes listings. A failing sample can reflect an unavailable board, response size or network failure. Verify the actual configured employers as well.
+
+For an already enabled check, `uv run python backend/scripts/discover.py --run-due` uses the existing database, local schedule and same daily claim as the backend. It runs once and exits. A second invocation the same day cannot repeat the scheduled check. It never enables daily checks or schedules HiringCafe. Review source failures even when the command reports no run was due.
+
 ### HiringCafe search handoff
 
 When asked to use ChatGPT's HiringCafe results with DoorKnock, use only the public jobs array returned by the results display. Preserve the original links. Never pass the conversation, account tools, private tracker data, a resume or a profile to the handoff. A search alone does not authorize storage.

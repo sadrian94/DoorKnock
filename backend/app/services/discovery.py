@@ -13,6 +13,26 @@ def normalized(value):
     return " ".join(re.findall(r"[\w+#]+", text))
 
 
+def board_identity(value):
+    """Recognize public ATS aliases without treating a shared careers page as a job."""
+    if not valid_destination(value):
+        return None
+    url = urlsplit(posting_key(value))
+    if url.port not in (None, 443) or url.fragment:
+        return None
+    if any(k not in {"gh_src", "lever-source"} for k, _ in parse_qsl(url.query, keep_blank_values=True)):
+        return None
+    if url.hostname in ("job-boards.greenhouse.io", "boards.greenhouse.io"):
+        match = re.fullmatch(r"/([\w-]+)/jobs/(\d+)/?", url.path)
+        if match:
+            return ("greenhouse", *match.groups())
+    elif url.hostname in ("jobs.lever.co", "jobs.ashbyhq.com"):
+        match = re.fullmatch(r"/([\w-]+)/([a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})(?:/apply|/application)?/?", url.path)
+        if match:
+            return (url.hostname, match[1], match[2].lower())
+    return None
+
+
 def signals(job):
     company = normalized(job.get("company"))
     title = normalized(job.get("title"))
@@ -22,6 +42,9 @@ def signals(job):
         if not value or not valid_destination(value):
             continue
         yield ("url", posting_key(value))
+        identity = board_identity(value)
+        if identity:
+            yield ("board", *identity)
         parsed = urlsplit(value)
         # Tenant and employer boundaries matter even for numeric requisitions.
         ids = [v for k, v in parse_qsl(parsed.query)
@@ -93,7 +116,7 @@ class Catalog:
                 same = (existing.get("job_url") and candidate.get("job_url")
                         and posting_key(existing["job_url"]) == posting_key(candidate["job_url"]))
                 reasons.append("Same listing URL" if same else "Shared application link")
-            if shared & {"id", "employer_id"}:
+            if shared & {"id", "employer_id", "board"}:
                 reasons.append("Matching requisition ID")
             if "role" in shared:
                 reasons.append("Same employer and title")

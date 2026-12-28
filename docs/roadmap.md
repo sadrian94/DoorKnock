@@ -2,7 +2,7 @@
 
 Updated 2026-12-27 · [Development log](development-log.md) · [Workflow](../workflow.md)
 
-**Round 8.1 adds a [daily plan](../workflow.md#daily-plan) to the local checkout.** The dashboard and chat command share scheduling and saved-fit rules. Keep daily checks off until direct board connectivity is verified.
+**Round 8.2 connects [employer board discovery](../workflow.md#employer-board-discovery) with the local [daily plan](../workflow.md#daily-plan).** Keep daily checks off until direct board connectivity is verified.
 
 ## Current direction
 
@@ -46,9 +46,18 @@ Updated 2026-12-27 · [Development log](development-log.md) · [Workflow](../wor
 - [x] Open the relevant timeline or job from the plan and support a read-only local chat command.
 - [ ] Verify Edge startup and live board access outside the restricted runner before enabling any scheduled discovery.
 
+## Round 8.2 - Discovery and recommendations
+
+- [x] Support a single due check outside the web server using the existing daily claim. Keep HiringCafe manual.
+- [x] Count newly observed listings, filter picks across pages and exclude failed snapshots from both views.
+- [x] Keep the original first observation and dismissals across recognized board links. Keep different tenants and uncertain identifiers separate.
+- [x] Show pending and failed boards. Allow a targeted retry, and provide public connection diagnostics.
+- [x] Include cached recommendations in the read-only daily planning command.
+- [ ] Confirm direct public connectivity for the selected employers in a network-enabled checkout.
+
 ## Later proposals
 
-Round 8.2 would extend discovery after connectivity checks. Later work includes application preparation, communication review, coaching and outcome analysis. Keep decisions reviewable and require separate authorization for external actions. Account-linked HiringCafe automation remains deferred unless requested again.
+Later work includes application preparation, communication review, coaching and outcome analysis. Keep decisions reviewable and require separate authorization for external actions. Account-linked HiringCafe automation remains deferred unless requested again.
 
 ---
 

@@ -7,12 +7,15 @@ type Board = { key: string; company: string; industry: string };
 type Search = { prompt: string; boards: Board[]; titles: string; exclude: string; locations: string;
   industries: string; modes: string; minimum: number; daily: boolean; hour: number; personalize: boolean;
   use_profile: boolean; local_or_remote: boolean; remote_state: string };
-type Lead = Listing & { key: string; source: string; first_seen: string; stale: boolean; published: string;
+type Lead = Listing & { key: string; source: string; first_seen: string; stale: boolean; published: string; new_today: boolean;
   industry: string; reasons: string[]; matches: Match[]; similar: number; pick: boolean; posted_day: string | null;
   remote_status: 'listed' | 'us' | 'restricted' | 'review' | ''; check_mode: boolean;
   preference_detail: { earned: number; missed: number; net: number; criteria: [string, number | null, number][] };
   preference_score: number | null; points: string; alternatives: { source: string; job_url: string; location: string }[] };
+type View = 'all' | 'new' | 'picks';
 type InboxData = { revision: number; search: Search; suggestions: Board[]; items: Lead[]; running: boolean; feedback: number;
+  view: View; total: number; summary: { new_today: number; picks: number; failed_boards: number;
+    pending_boards: number; attempted_day: string | null };
   states: Record<string, string>; profile_available: boolean; feedback_version: string; newest: boolean;
   checks: { source: string; count: number; success_at: string | null; error: string | null }[];
   counts: { active: number; dismissed: number; tracked: number; filtered: number }; offset: number; timezone: string };
@@ -168,14 +171,16 @@ function InboxContent({ revision, open, prepare }: Props) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const request = useRef(0);
-  async function load(path = 'inbox', body?: unknown, dismissed = false, offset = 0, newest = data?.newest ?? false) {
+  async function load(path = 'inbox', body?: unknown, dismissed = false, offset = 0, newest = data?.newest ?? false,
+                      view: View = data?.view ?? 'all') {
     const id = ++request.current;
     setError(''); setBusy(path);
     try {
       if (path === 'decision') await post(path, body);
       const response = path === 'inbox' || path === 'decision'
-        ? await post('inbox?dismissed=' + dismissed + '&offset=' + offset + '&newest=' + newest) : await post(path, body);
+        ? await post('inbox?dismissed=' + dismissed + '&offset=' + offset + '&newest=' + newest + '&view=' + view) : await post(path, body);
       if (id !== request.current) return;
+      if (!response.summary) throw new Error('Restart the local backend to load the updated discovery inbox.');
       setHidden(dismissed); setData(response); setEdit(false);
     } catch (err) {
       if (id === request.current) setError((err as Error).message);
@@ -191,7 +196,7 @@ function InboxContent({ revision, open, prepare }: Props) {
   }, [data, busy, edit, hidden, error]);
   const refresh = () => void load('inbox', undefined, hidden, data?.offset);
   const lock = !!busy || data?.running;
-  const total = data ? (hidden ? data.counts.dismissed : data.counts.active) : 0;
+  const total = data?.total ?? 0;
   const when = (stamp: string) => new Date(stamp).toLocaleString(undefined, { timeZone: data?.timezone,
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   return <div className="space-y-4 border-t border-ui-line-soft p-4 [overflow-wrap:anywhere]">
@@ -205,6 +210,9 @@ function InboxContent({ revision, open, prepare }: Props) {
           onClick={() => void load('run', { kind: 'hiringcafe', revision: data.revision })}>Search HiringCafe</button>}
         {!!data.search.boards.length && <button className={primary} disabled={lock}
           onClick={() => void load('run', { kind: 'boards', revision: data.revision })}>Check boards now</button>}
+        {!!data.summary.failed_boards && <button className={button} disabled={lock}
+          onClick={() => void load('run', { kind: 'retry', revision: data.revision })}>
+          Retry failed boards ({data.summary.failed_boards})</button>}
         <button className={button} disabled={!!busy} onClick={refresh}><RefreshCw size={14} />Refresh inbox</button>
       </div>
       {!!data.feedback && <p className="text-xs text-ui-muted">Dismissed links and employer names stay local even after listings disappear.{' '}
@@ -221,14 +229,24 @@ function InboxContent({ revision, open, prepare }: Props) {
           {data.search.local_or_remote && <p>{data.search.locations} or remote from {data.search.remote_state}</p>}
           {data.search.use_profile && !data.profile_available && <p>No career preferences available. Using local filters only.</p>}
           <p>{data.search.daily ? 'Daily at ' + String(data.search.hour).padStart(2, '0') + ':00' : 'Daily checks off'} · {data.timezone}</p>
+          {!!data.summary.pending_boards && <p>{data.summary.pending_boards} employer boards have not been checked.</p>}
+          {data.search.daily && data.summary.attempted_day && <p>Board check counted for {data.summary.attempted_day}</p>}
+          {data.checks.some(c => c.error) && <p role="status" className="text-ui-ink-amber-400">
+            Some sources failed. Previous results from those sources are excluded from new listings and picks.
+          </p>}
           {data.checks.map(row => <p key={row.source} className={row.error ? 'text-ui-ink-amber-400' : ''}>
             {row.source} · {row.error && row.error + ' · '}{row.success_at ? row.count + ' listings as of ' + when(row.success_at) : 'No results available'}
           </p>)}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-ui-muted">
-          {[false,true].map(h => <button key={String(h)} className={button + ' aria-pressed:border-ui-line-amber-500'} disabled={lock}
-            aria-pressed={h === hidden} onClick={() => void load('inbox', undefined, h)}>
-            {h ? 'Dismissed (' + data.counts.dismissed + ')' : 'Inbox (' + data.counts.active + ')'}</button>)}
+          {(['all', 'new', 'picks', 'dismissed'] as const).map(tab => {
+            const label = tab === 'all' ? 'Inbox (' + data.counts.active : tab === 'dismissed' ? 'Dismissed (' + data.counts.dismissed
+              : tab === 'new' ? 'New today (' + data.summary.new_today : 'Picks (' + data.summary.picks;
+            return <button key={tab} className={button + ' aria-pressed:border-ui-line-amber-500 aria-pressed:bg-ui-fill-amber-950/20'} disabled={lock}
+              aria-pressed={hidden ? tab === 'dismissed' : tab === data.view}
+              onClick={() => void load('inbox', undefined, tab === 'dismissed', 0, data.newest, tab === 'dismissed' ? 'all' : tab)}>
+              {label})</button>;
+          })}
           {data.counts.tracked} tracked · {data.counts.filtered} filtered
           {!!total && <label>Sort by{' '}
             <select className={control} disabled={lock} value={data.newest ? 'newest' : 'ranked'}
@@ -238,7 +256,11 @@ function InboxContent({ revision, open, prepare }: Props) {
             </select>
           </label>}
         </div>
+        {data.view === 'new' && <p className="text-xs text-ui-muted">First seen in the current snapshots today in {data.timezone}. Posting dates may be earlier.</p>}
         {!total && <p className="text-sm text-ui-muted">{hidden ? 'No dismissed listings in the latest results.' :
+          data.view === 'new' ? 'No new matches from successful checks today.' :
+          data.view === 'picks' ? 'No picks. Review the inbox for missing details or source errors.' :
+          data.checks.length && data.checks.every(c => c.error) ? 'Search unavailable. Check the source errors above.' :
           !data.checks.length ? 'Run a search to see matches here.' : 'No current matches. Review filters and source status.'}</p>}
         {!!total && !hidden && <details className="text-xs leading-5 text-ui-muted">
           <summary className="cursor-pointer font-semibold text-ui-body">How today's picks and preference scores work</summary>
@@ -257,6 +279,7 @@ function InboxContent({ revision, open, prepare }: Props) {
           </div>
           <div className="flex flex-wrap gap-2 text-xs font-semibold text-ui-ink-amber-400">
             {job.pick && <span className="rounded-md border border-ui-line-amber-500 px-2 py-1">Today’s pick</span>}
+            {job.new_today && !hidden && <span className="py-1">First seen today</span>}
             {job.preference_score != null && <span className="py-1">Preferences {job.preference_score}% · {job.points} points</span>}
           </div>
           <h4 className="font-semibold text-ui-heading">{job.title}</h4>

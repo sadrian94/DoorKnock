@@ -29,7 +29,7 @@ class Settings(Version):
 
 
 class Run(Version):
-    kind: Literal["boards", "hiringcafe"]
+    kind: Literal["boards", "hiringcafe", "retry"]
 
 
 class Clear(Version):
@@ -44,8 +44,9 @@ class Decision(BaseModel):
 
 
 @router.post("/inbox")
-def inbox(dismissed: bool = False, offset: int = Query(0, ge=0), newest: bool = False):
-    return service.inbox(dismissed, offset, newest)
+def inbox(dismissed: bool = False, offset: int = Query(0, ge=0), newest: bool = False,
+          view: Literal["all", "new", "picks"] = "all"):
+    return service.inbox(dismissed, offset, newest, view)
 
 
 @router.post("/settings")

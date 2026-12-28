@@ -4,7 +4,7 @@ Updated 2026-12-27 · [Roadmap](roadmap.md) · [Project guide](../README.md)
 
 ## Release state
 
-The original checkout was reconciled with GitHub at **5100b13**. Rounds 6.5-6.8 shipped together at **b3ef483**, equivalent to local **03d9c17**. The Round 7.5 and 8.1 entries describe local work pending publication.
+The original checkout was reconciled with GitHub at **5100b13**. Rounds 6.5-6.8 shipped together at **b3ef483**, equivalent to local **03d9c17**. Rounds 7.5 and 8.1 shipped together at **a66abb6**.
 
 | Work | Commit | Delivery | Backend / frontend tests at that milestone |
 | --- | --- | --- | --- |
@@ -22,9 +22,18 @@ The original checkout was reconciled with GitHub at **5100b13**. Rounds 6.5-6.8 
 | Round 6.7 | Included in 6.8 | Source handoff and recommendations | 483 in nine groups / 61 |
 | Round 6.8 | b3ef483 | Published 2026-12-27 | 508 / 61 |
 | Round 7 | 5100b13 | Published 2026-12-27 | 524 / 62 |
-| Rounds 7.5 and 8.1 | Working tree based on 5100b13 | Local 2026-12-27 | 539 / 62 |
+| Rounds 7.5 and 8.1 | a66abb6 | Published 2026-12-27 | 539 / 62 |
+| Round 8.2 | Based on a66abb6 | Discovery and recommendations, 2026-12-27 | 545 / 62 |
 
 Counts describe separate runs and must not be added across rounds. Round 2 and Round 3 share one commit. The Typst literal tilde fix c9c6a8f preceded Round 1.
+
+## Round 8.2 - Discovery and recommendations, 2026-12-27
+
+The inbox now separates first observations from posting dates and computes picks across the complete filtered feed. Recognized board aliases share an observation date and dismissal. Filtering or opening a plan does not run a new search. Failed boards can be checked separately. The headless command shares the server's existing once-per-day claim.
+
+Synthetic checks cover process restarts, duplicate aliases, state restrictions, two screen sizes, source recovery and read-only recommendations. The four public probes failed to resolve hosts in the network-restricted runner. No live schedule was enabled.
+
+Two isolated replays of five public results from the ChatGPT handoff retained five original links, two picks and zero saved jobs or applications. The final suite passed 545 backend and 62 frontend tests. A separate browser check timed out during a concurrent rebuild, then passed at both widths against a stable production build. Two dependency deprecation warnings and a 510.93 kB bundle advisory remain.
 
 ## Round 8.1 - Daily plan, 2026-12-27
 

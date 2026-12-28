@@ -15,6 +15,10 @@ from app.main import app, FRONTEND_DIST
 from app.services import discovery_inbox as inbox, job_sources as sources
 from app.services import discovery_review as review
 from scripts import hiringcafe_inbox as bridge
+from scripts import discover
+from scripts.daily_plan import read_plan
+from app.config import get_db_path
+from app.services.discovery import board_identity
 
 ORIGIN = "http://127.0.0.1:8000"
 BASE = "/api/discovery/"
@@ -138,6 +142,97 @@ def test_daily_once_catch_up_and_no_automatic_hiringcafe(sources_api, monkeypatc
     with get_db() as db:
         assert db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
         assert db.execute("SELECT count(*) FROM applications").fetchone()[0] == 0
+
+
+def test_headless_due_check_and_read_only_recommendations(sources_api):
+    client, _, requests = sources_api
+    assert not asyncio.run(discover.run_due())["ran"] and not requests
+    assert configure(client).json()["summary"]["pending_boards"] == 3
+    first = asyncio.run(discover.run_due())
+    assert first["ran"] and first["new_today"] == 4 and not first["pending_boards"]
+    assert not asyncio.run(discover.run_due())["ran"]
+    with get_db() as db:
+        before = list(db.iterdump())
+        report = read_plan(get_db_path())["discovery"]
+        assert report["daily"] and report["picks"] == len(report["recommendations"]) == 4
+        assert not any("description" in item or "requirements" in item for item in report["recommendations"])
+        assert list(db.iterdump()) == before
+        assert len(requests) == 3 and all(payload is None for _, payload in requests)
+
+
+def test_public_probe_uses_generic_inputs_without_saving(sources_api):
+    client, _, requests = sources_api
+    configure(client, dict(PREFS, prompt="Private placeholder"))
+    with get_db() as db:
+        before = list(db.iterdump())
+        result = asyncio.run(discover.probe())
+        assert len(result) == 4 and all(item["listings"] for item in result.values())
+        assert "Private placeholder" not in str(requests)
+        assert before == list(db.iterdump())
+
+
+def test_retry_only_failed_employer_and_keep_daily_claim(sources_api):
+    client, feeds, requests = sources_api
+    configure(client)
+    run(client)
+    lever = feeds["api.lever.co"]
+    feeds["api.lever.co"] = None
+    result = run(client)
+    assert result["summary"]["failed_boards"] == 1 and result["summary"]["new_today"] == 3
+    assert all(not item["stale"] for item in inbox.inbox(view="new")["items"])
+    requests.clear()
+    feeds["api.lever.co"] = lever
+    assert not run(client, "retry")["summary"]["failed_boards"]
+    assert client.post(BASE + "run", json={"revision": 1, "kind": "retry"}).status_code == 409
+    assert not asyncio.run(inbox.run())
+    assert len(requests) == 1 and urlsplit(requests[0][0]).hostname == "api.lever.co"
+
+
+def test_tab_counts_always_refer_to_active_leads(sources_api):
+    client, _, _ = sources_api
+    configure(client)
+    inbox.decision(run(client)["items"][0]["key"], True)
+    active = inbox.inbox()
+    assert active["summary"]["picks"] == active["summary"]["new_today"] == 3
+    hidden = inbox.inbox(dismissed=True)
+    assert hidden["total"] == 1 and not hidden["items"][0]["pick"]
+    assert hidden["summary"] == active["summary"]
+
+
+def test_aliases_keep_dismissal_and_first_day_through_refresh(sources_api, monkeypatch):
+    client, feeds, _ = sources_api
+    configure(client, {"boards": BOARDS[:1]})
+    feed = feeds["boards-api.greenhouse.io"]
+    original = gh(101)
+    alias = dict(original, absolute_url="https://boards.greenhouse.io/demo/jobs/101?gh_src=demo")
+    feed["jobs"] = [original]
+    inbox.decision(run(client)["items"][0]["key"], True)
+    tomorrow = TODAY + timedelta(days=1)
+    monkeypatch.setattr(clock, "local_now", lambda: tomorrow)
+    monkeypatch.setattr(clock, "utc_now", lambda: tomorrow)
+    feed["jobs"] = [alias, gh(102)]
+    assert run(client)["counts"]["dismissed"] == 1
+    inbox.decision(inbox.inbox(dismissed=True)["items"][0]["key"], False)
+    feed["jobs"].append(original)
+    result = run(client)
+    assert result["total"] == 2 and result["summary"]["new_today"] == 1
+    assert client.post(BASE + "inbox?view=new").json()["items"][0]["job_url"] == gh(102)["absolute_url"]
+    assert client.post(BASE + "inbox?view=invalid").status_code == 422
+    with get_db() as db:
+        db.execute("INSERT INTO jobs(id,company,title,status,job_url) VALUES ('saved','Other','Role','saved',?)",
+                   (original["absolute_url"],))
+        db.commit()
+    assert inbox.inbox()["counts"]["tracked"] == 1
+
+
+def test_board_identity_requires_tenant_and_unambiguous_path():
+    for host in ("jobs.lever.co", "jobs.ashbyhq.com"):
+        url = "https://" + host + "/demo/00000000-0000-4000-8000-000000000001"
+        assert board_identity(url) and board_identity(url) == board_identity(url + "/apply")
+        assert board_identity(url) != board_identity(url.replace("/demo/", "/other/"))
+        assert board_identity(url + "?jobid=other") is None
+        assert board_identity(url + "#second") is None
+        assert board_identity("https://" + host + "/demo") is None
 
 
 def test_lock_and_cancellation(sources_api, monkeypatch):
@@ -334,6 +429,9 @@ def test_preference_order_and_newest_across_pages(sources_api):
     assert [r["age_days"] for r in ordered[:22]] == list(range(22))
     assert {r["age_days"] for r in ordered[22:]} == {None, -1}
     assert {r["key"] for r in ordered if r["pick"]} == picks
+    focused = client.post(BASE + "inbox?view=picks&newest=true").json()
+    assert focused["total"] == 5 and {r["key"] for r in focused["items"]} == picks
+    assert focused["summary"]["new_today"] == 24
     assert not requests
 
 
@@ -389,6 +487,12 @@ def test_inbox_browser_flow(sources_api, width):
             button("Save preferences").click()
             button("Check boards now").click()
             button("Inbox (1)").wait_for()
+            button("New today (1)").click()
+            page.get_by_text("First seen in the current snapshots", exact=False).wait_for()
+            # The remote listing needs a state check, even when newly observed.
+            button("Picks (0)").click()
+            page.get_by_text("No picks. Review the inbox", exact=False).wait_for()
+            button("Inbox (1)").click()
             button("Dismiss").click()
             button("Dismissed (1)").click()
             button("Restore").click()
@@ -396,6 +500,10 @@ def test_inbox_browser_flow(sources_api, width):
             button("Inbox (1)").click()
             button("Search HiringCafe").click()
             button("Inbox (2)").wait_for()
+            button("Picks (1)").click()
+            page.locator('button[aria-pressed=true]').filter(has_text="Picks (1)").wait_for()
+            assert page.locator("article").filter(has_text="Beta").count() == 0
+            button("Inbox (2)").click()
             page.get_by_text("Check whether remote work is available in CO").wait_for()
             page.get_by_text("Today’s pick", exact=True).wait_for()
             assert len(requests) == 3
