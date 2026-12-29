@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { documentKinds, type DocumentOptions, type DocumentChoice } from './applicationCommand';
+
+export type DocumentKind = 'resume' | 'cover_letter';
+export type DocumentChoice = { version: string; filename: string; sha256: string };
+export type DocumentOptions = Record<DocumentKind, DocumentChoice[]>;
+export const documentKinds: readonly [DocumentKind, string][] = [
+  ['resume', 'Resume'],
+  ['cover_letter', 'Cover letter'],
+];
+export const documentRef = (doc: Pick<DocumentChoice, 'version' | 'sha256'>) => `${doc.version}:${doc.sha256}`;
 
 function isChoice(value: DocumentChoice) {
   return value && typeof value.filename === 'string' && typeof value.version === 'string'

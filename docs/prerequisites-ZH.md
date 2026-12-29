@@ -6,7 +6,7 @@
 
 ## 1. 核心環境
 
-- 先讀 [交接手冊](../HANDOFF.md)。使用乾淨嘅 Git checkout，保留原本嘅私人資料目錄。
+- 使用乾淨嘅 Git checkout，保留原本嘅私人資料目錄。先讀 [AGENTS.md](../AGENTS.md)。
 - Python 要求 3.11 以上。交接時 Windows 安裝咗 Python 3.12.13、uv 0.12.13、Node 22.22.2、npm 10.9.7。建議用同一版 Node，前端測試會直接執行 TypeScript。Typst 由 Python 鎖定檔管理。
 - GitHub MCP、LinkedIn MCP、Go 同 Sepia 均屬可選整合。基本 build 同合成測試唔需要登入私人帳戶。需要 AI 功能時先設定 Gemini 或 Codex CLI。
 - 下文係過往整合配置。換平台後先檢查實際可用工具同權限，唔好假定 ORCA 會讀取 VS Code 設定。

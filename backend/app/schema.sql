@@ -20,7 +20,6 @@ CREATE TABLE IF NOT EXISTS jobs (
     suitability_score REAL,
     suitability_reason TEXT,
     analysis_json TEXT, -- Full structured AI fit breakdown
-    posting_facts TEXT, -- Explicit posting dates, industry and comparable minimum pay
     company_recon_json TEXT, -- Structured company & department recon intelligence
     company_recon_status TEXT, -- pending, running, completed, failed; NULL for legacy jobs
     status TEXT NOT NULL DEFAULT 'saved', -- 'saved', 'ready', 'applied', 'in_progress', 'archived'
@@ -93,20 +92,6 @@ CREATE TABLE IF NOT EXISTS applications (
 CREATE INDEX IF NOT EXISTS idx_applications_stage ON applications(current_stage);
 CREATE INDEX IF NOT EXISTS idx_applications_job_id ON applications(job_id);
 
--- Administrative corrections stay separate from employer and applicant events.
-CREATE TABLE IF NOT EXISTS archive_repairs (
-    batch_id TEXT NOT NULL,
-    batch_size INTEGER NOT NULL,
-    application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
-    job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
-    previous_status TEXT NOT NULL,
-    outcome TEXT NOT NULL,
-    application_version TEXT NOT NULL,
-    repaired_at TEXT NOT NULL,
-    undone_at TEXT,
-    PRIMARY KEY (batch_id, application_id)
-);
-
 CREATE TABLE IF NOT EXISTS timeline_events (
     id TEXT PRIMARY KEY,
     application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
@@ -149,34 +134,3 @@ CREATE TABLE IF NOT EXISTS gmail_review_items (
 );
 
 CREATE INDEX IF NOT EXISTS idx_gmail_review_status ON gmail_review_items(status, received_at);
-
--- Discovery leads are independent of saved jobs and application history.
-CREATE TABLE IF NOT EXISTS discovery_search (
-    id INTEGER PRIMARY KEY CHECK(id=1),
-    preferences TEXT NOT NULL,
-    revision INTEGER NOT NULL,
-    attempted_day TEXT,
-    lease TEXT,
-    lease_until TEXT
-);
-
-CREATE TABLE IF NOT EXISTS discovery_sources (
-    source TEXT PRIMARY KEY,
-    checked_at TEXT NOT NULL,
-    success_at TEXT,
-    error TEXT
-);
-
-CREATE TABLE IF NOT EXISTS discovery_leads (
-    source TEXT NOT NULL REFERENCES discovery_sources(source) ON DELETE CASCADE,
-    url_key TEXT NOT NULL,
-    first_seen TEXT NOT NULL,
-    listing TEXT NOT NULL,
-    PRIMARY KEY(source, url_key)
-);
-
-CREATE TABLE IF NOT EXISTS discovery_dismissals (
-    url_key TEXT PRIMARY KEY,
-    company TEXT NOT NULL,
-    dismissed_at TEXT NOT NULL
-);

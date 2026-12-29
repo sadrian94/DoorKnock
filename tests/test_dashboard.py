@@ -145,9 +145,28 @@ def test_equal_observation_windows_and_read_only_checks(tmp_path, monkeypatch):
     assert window["pending"] == window["current_score_fallback"] == 1
     assert window["bands"]["90–100"] == {"applications": 1, "interviews": 1}
     assert window["bands"]["75–89"] == {"applications": 1, "interviews": 0}
-    assert len(data["record_reviews"]) == 3
     with get_db() as conn:
         assert conn.execute("SELECT count(*) FROM jobs WHERE status='saved'").fetchone()[0] == 3
+
+
+def test_only_reviewed_gmail_closures_supply_confirmed_outcomes(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setenv("DOORKNOCK_DB_PATH", str(tmp_path / "gmail_outcomes.db"))
+    monkeypatch.setattr("app.crud.local_today", lambda: date(2026, 5, 1))
+    init_db()
+    with get_db() as conn:
+        for key, reviewed, outcome in [('a', True, 'rejected'), ('b', False, 'rejected'),
+                                       ('c', True, 'offer_declined'), ('d', False, 'offer_accepted')]:
+            conn.execute("INSERT INTO jobs(id,title,company,status) VALUES (?, 'Role', 'Example', 'archived')", (key,))
+            conn.execute("INSERT INTO applications(id,job_id,current_stage,applied_date) VALUES (?, ?, 'closed', '2026-04-01')", (key, key))
+            meta = json.dumps({'source': 'gmail', 'reviewed': reviewed, 'event_code': 'rejected',
+                               '_stage_after': {'current_stage': 'closed', 'outcome': outcome}})
+            conn.execute("""INSERT INTO timeline_events(id,application_id,event_type,to_stage,occurred_at,metadata,title)
+                            VALUES (?, ?, 'stage_change', 'closed', '2026-04-05', ?, 'Sample')""", (key, key, meta))
+        conn.commit()
+    cohort = TestClient(app).get("/api/pipeline/dashboard").json()["analytics"]["cohorts"]["all"]
+    assert cohort["with_rejection"] == 1
+    assert cohort["with_offer"] == 1
 
 
 def test_dashboard_empty_cohort_has_no_time_to_interview(tmp_path, monkeypatch):

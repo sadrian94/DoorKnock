@@ -75,12 +75,12 @@ def test_submission_with_progress_is_counted_without_moving_stage(client, stage,
     job = client.get('/api/jobs/job').json()
     assert job['application']['current_stage'] == stage
     assert job['application']['applied_date'] == '2026-08-05'
+    submission_event = next(e for e in job['timeline'] if e['event_type'] == 'application_submitted')
+    assert submission_event['submission']['documents']['resume']['version'] == 'external'
     assert crud.get_kanban_board()['stages'][stage][0]['applied_date'] == '2026-08-05'
     dashboard = crud.get_dashboard_summary()
     assert dashboard['submitted'] == sum(w['count'] for w in dashboard['weekly_applications']) == 1
-    window = dashboard['analytics']['outcome_window']
-    assert window['resumes'][0]['kind'] == 'external'
-    assert window['interview'] == int(stage == 'recruiter_screen')
+    assert dashboard['analytics']['cohorts']['all']['with_interview'] == int(stage == 'recruiter_screen')
     path = '/api/pipeline/applications/application/timeline/' + event['recorded_event_id']
     assert client.delete(path).is_success
     assert crud.get_dashboard_summary()['submitted'] == 0
@@ -117,8 +117,9 @@ def test_submission_snapshot_keeps_original_day_across_timezones(client, legacy)
     clock.save_time_settings('America/New_York')
     data = crud.get_dashboard_summary()['analytics']
     assert data['records'][0]['applied_date'] == '2026-08-04'
-    assert data['outcome_window']['resumes'][0]['kind'] == 'external'
     assert data['score_window']['bands']['90–100']['applications'] == 1
+    job = client.get('/api/jobs/job').json()
+    assert job['timeline'][0]['submission']['documents']['resume']['version'] == 'external'
 
 
 def schedule(client):

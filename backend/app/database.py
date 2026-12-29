@@ -11,7 +11,6 @@ SCHEMA_VERSION = 1
 # Legacy databases created before explicit versioning may lack columns added to schema.sql.
 BASELINE_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("jobs", "analysis_json", "TEXT"),
-    ("jobs", "posting_facts", "TEXT"),
     ("jobs", "company_recon_json", "TEXT"),
     ("jobs", "company_recon_status", "TEXT"),
     ("gmail_review_items", "resolution_metadata", "TEXT"),

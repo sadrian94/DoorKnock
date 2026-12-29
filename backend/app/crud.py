@@ -6,8 +6,6 @@ from typing import List, Dict, Any, Optional
 from .database import get_db
 from .services import cadence, submission
 from .services.analytics import application_analytics
-from .services.shortlist import daily_shortlist
-from .services.daily_plan import daily_plan
 
 KANBAN_STAGES = [
     "saved",
@@ -153,8 +151,7 @@ def get_dashboard_summary() -> Dict[str, Any]:
             "SELECT COUNT(*) FROM jobs WHERE status IN ('saved', 'ready')"
         ).fetchone()[0]
         applications = conn.execute(
-            """SELECT a.id, a.job_id, a.current_stage, a.outcome, a.applied_date, j.company, j.title, j.status, j.suitability_score,
-                      a.updated_at AS application_version, j.updated_at AS job_version
+            """SELECT a.id, a.job_id, a.current_stage, a.outcome, a.applied_date, j.company, j.title, j.status, j.suitability_score
                FROM applications a JOIN jobs j ON j.id = a.job_id"""
         ).fetchall()
         stage_counts = {stage: 0 for stage in KANBAN_STAGES}
@@ -178,7 +175,6 @@ def get_dashboard_summary() -> Dict[str, Any]:
             if week_start in weeks:
                 weeks[week_start] += 1
         analytics = application_analytics(conn, applications, today)
-        shortlist = daily_shortlist(conn, {row["job_id"] for row in analytics["records"]})
 
     attention_items = cadence.attention()
     scheduled = cadence.attention(days_ahead=None)
@@ -192,13 +188,11 @@ def get_dashboard_summary() -> Dict[str, Any]:
         "status_checks_due": sum(item['kind'] == 'status_check' for item in attention_items),
         "stage_counts": stage_counts,
         "analytics": analytics,
-        "shortlist": shortlist,
         "weekly_applications": [
             {"week_start": week, "count": count} for week, count in weeks.items()
         ],
         "attention_items": attention_items,
         "scheduled_items": scheduled,
-        "daily_plan": daily_plan(scheduled, shortlist["ranked"]),
     }
 
 def transition_application_stage(application_id: str, to_stage: str, outcome: Optional[str] = None, note: Optional[str] = None) -> Optional[Dict[str, Any]]:

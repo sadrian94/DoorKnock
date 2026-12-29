@@ -65,27 +65,19 @@ def signals(job):
 
 
 class Catalog:
-    def __init__(self, conn, *, descriptions=False):
+    def __init__(self, conn):
         self.index = defaultdict(list)
         self.jobs = {}
-        self.search_text = {}
         recovered = submission_dates_for_missing(conn)
-        description = "j.job_description, j.job_brief," if descriptions else ""
-        for row in conn.execute(f"""
+        for row in conn.execute("""
             SELECT j.id, j.company, j.title, j.location, j.workplace_type, j.source,
-                   j.job_url, j.application_url, j.source_job_id, j.status, {description}
+                   j.job_url, j.application_url, j.source_job_id, j.status,
                    a.current_stage, a.applied_date, a.id AS app_id
             FROM jobs j LEFT JOIN applications a ON a.job_id=j.id
             ORDER BY j.created_at DESC, j.id
         """):
             job = dict(row)
             job["applied_date"] = (job["applied_date"] or "").strip() or recovered.get(job["app_id"])
-            if descriptions:
-                self.search_text[job["id"]] = " ".join(
-                    (job.get(key) or "").casefold() for key in (
-                        "company", "title", "location", "workplace_type", "source", "source_job_id",
-                        "job_description", "job_brief"))
-                del job["job_description"], job["job_brief"]
             self.add(job["id"], job)
 
     def add(self, key, job):
@@ -126,39 +118,3 @@ class Catalog:
             results.append({**self.summary(key), "reasons": reasons})
         order = ["Same listing URL", "Shared application link", "Matching requisition ID", "Same employer and title"]
         return sorted(results, key=lambda r: (order.index(r["reasons"][0]), r["line"] or 0, r["id"] or ""))
-
-    def compare(self, listings):
-        results = []
-        for line, listing in enumerate(listings, 1):
-            if not valid_destination(listing["job_url"]):
-                results.append({"line": line, "status": "invalid", "matches": []})
-                continue
-            matches = self.matches(listing)
-            status = "new"
-            if matches:
-                status = "review"
-                if matches[0]["reasons"][0] == "Same listing URL":
-                    status = "existing" if matches[0]["id"] else "repeated"
-            results.append({"line": line, "status": status, "matches": matches})
-            self.add(line, {**listing, "line": line})
-        return results
-
-    def search(self, query, stage, duplicates_only, offset):
-        words = query.casefold().split()
-        results = []
-        count = 0
-        for key, text in self.search_text.items():
-            summary = self.summary(key)
-            if stage and summary["stage"] != stage:
-                continue
-            if not all(word in text for word in words):
-                continue
-            job = self.jobs[key]
-            if duplicates_only and not any(len(self.index[s]) > 1 for s in signals(job)):
-                continue
-            if offset <= count < offset + 20:
-                related = self.matches(job)
-                results.append({**summary, "matches": related[:5], "related_count": len(related)})
-            count += 1
-        return {"total": count, "results": results,
-                "stages": sorted({self.summary(key)["stage"] for key in self.search_text})}

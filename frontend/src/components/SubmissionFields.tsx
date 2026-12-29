@@ -1,6 +1,5 @@
 import type { TimelineEvent } from '../types';
-import { documentKinds as kinds, documentRef } from '../lib/applicationCommand';
-import { useDocumentOptions } from '../lib/useDocumentOptions';
+import { documentKinds as kinds, documentRef, useDocumentOptions } from '../lib/useDocumentOptions';
 
 export function SubmissionFields({ jobId }: { jobId: string }) {
   const { options, failed } = useDocumentOptions(jobId);

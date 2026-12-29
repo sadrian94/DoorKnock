@@ -2,9 +2,6 @@ import { FitScore } from './FitScore';
 import React, { useState } from 'react';
 import { Search, MapPin, DollarSign, Building2, Briefcase, Sparkles, Plus } from 'lucide-react';
 import type { Job } from '../types';
-import { Discovery } from './Discovery';
-import { DiscoveryInbox } from './DiscoveryInbox';
-import type { Listing } from '../lib/discovery';
 import { sortCards, type CardSort } from '../lib/sortCards';
 
 interface SavedJobsViewProps {
@@ -12,7 +9,6 @@ interface SavedJobsViewProps {
   onSelectJob: (jobId: string) => void;
   onStartApplication?: (jobId: string) => void;
   onOpenImport?: () => void;
-  onPrepare: (listing: Listing) => void;
   isLoading: boolean;
 }
 
@@ -20,7 +16,6 @@ export const SavedJobsView: React.FC<SavedJobsViewProps> = ({
   jobs,
   onSelectJob,
   onOpenImport,
-  onPrepare,
   isLoading,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -98,8 +93,6 @@ export const SavedJobsView: React.FC<SavedJobsViewProps> = ({
         </div>
       </div>
 
-      <DiscoveryInbox revision={jobs} open={onSelectJob} prepare={onPrepare} />
-      <Discovery revision={jobs} open={onSelectJob} prepare={onPrepare} />
       {/* Grid of Jobs */}
       {isLoading ? (
         <div className="flex items-center justify-center h-64 text-ui-muted">

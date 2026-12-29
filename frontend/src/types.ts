@@ -142,80 +142,14 @@ export interface ApplicationCohort {
   median_days_to_interview: number | null;
 }
 
-export interface OutcomeWindow {
-  applications: number;
-  first_date: string | null;
-  last_date: string | null;
-  pending: number;
-  missing_dates: number;
-  interview: number;
-  completed: number;
-  reply: number;
-  rejection: number;
-  resumes: {
-    kind: 'published' | 'external' | 'none' | 'unknown';
-    fingerprint: string | null;
-    interviews: number;
-    jobs: { job_id: string; version: string | null; interview: boolean }[];
-  }[];
-}
-
-export interface PostingFacts {
-  published_on?: string;
-  verified_open_on?: string;
-  industry?: string;
-  minimum_usd?: number;
-  period?: 'hour' | 'year';
-}
-
-export interface SkillDemand {
-  postings: number;
-  covered: number;
-  skills: { key: string; label: string; job_ids: string[]; aliases?: string[] }[];
-}
-
-export interface ShortlistRole {
-  facts?: PostingFacts;
-  imported_on?: string | null;
-  location?: string | null;
-  workplace?: string | null;
-  job_id: string;
-  title: string;
-  company: string;
-  fit: number | null;
-  issues: ('previous_submission' | 'check_history' | 'shared_link' | 'dealbreaker' | 'high_risk' | 'invalid_analysis' | 'check_link' | 'missing_fit')[];
-  missing: ('location' | 'pay')[];
-}
-
 export interface ScoreBreakdown {
   bands: Record<string, { applications: number; interviews: number }>;
   pending: number;
   current_score_fallback: number;
 }
 
-export interface RecordReviewItem {
-  application_id: string;
-  job_id: string;
-  company: string;
-  title: string;
-  stage: string;
-  outcome: string | null;
-  status: string;
-  issues: string[];
-  closed_on: string | null;
-  can_archive: boolean;
-  application_version: string;
-  job_version: string;
-}
-
 export interface ApplicationAnalytics {
-  outcome_window?: OutcomeWindow;
   score_by_range?: Record<ApplicationCohortRange, { to_date: ScoreBreakdown; first_month: ScoreBreakdown }>;
-  record_reviews?: RecordReviewItem[];
-  archive_undo?: {
-    batch_id: string; batch_size: number; repaired_at: string;
-    items: { company: string; title: string; previous_status: string }[];
-  } | null;
   through_date: string;
   cohorts: Record<ApplicationCohortRange, ApplicationCohort>;
   records: ApplicationAnalyticsRecord[];
@@ -233,14 +167,7 @@ export interface ApplicationAnalyticsRecord {
   milestones: Partial<Record<ApplicationMilestone, string>>;
 }
 
-export type PlanStep = Pick<NextAction, 'job_id' | 'company' | 'title'> & { action: string } & (
-  | { kind: 'saved'; fit: number; missing: ShortlistRole['missing'] }
-  | { kind: NextAction['kind']; date: string | null; deadline: string | null; starts_at: string | null }
-);
-
 export interface DashboardSummary {
-  daily_plan?: { day: string; steps: PlanStep[]; remaining: number };
-  shortlist?: { ranked: ShortlistRole[]; review: ShortlistRole[]; demand?: SkillDemand };
   saved_jobs: number;
   submitted: number;
   active: number;
