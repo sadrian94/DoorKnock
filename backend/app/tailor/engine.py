@@ -506,7 +506,7 @@ async def tailor_application_documents(
         page_guidance = (
             "Keep the resume to one page."
             if require_single_page
-            else "Do not omit relevant verified evidence solely to fit one page; two pages are acceptable when the content needs the space."
+            else "Aim for one readable page. Do not omit relevant verified evidence solely to fit one page; two pages are acceptable when the content needs the space."
         )
         resume_sections_instruction = (
             "Write only the resume Experience and Projects sections. "
