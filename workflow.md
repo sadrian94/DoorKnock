@@ -1,16 +1,6 @@
 # DoorKnock Workflow
 
-For the paused release, environment checks and documentation index, begin with the [handoff](HANDOFF.md). The [roadmap](docs/roadmap.md#restart-priorities) keeps proposed work separate from current workflows.
-
 This guide describes the operating paths supported by the current system. Use it when working on a job opportunity in the Web UI or an agent conversation. `AGENTS.md` sets the cross-agent boundaries; the relevant `.agents/skills/doorknock-*/SKILL.md` and current code provide task-specific details. Run only the steps needed for the user's request. Selecting a job does not start every phase automatically.
-
-## Daily plan
-
-Open **Dashboard → Today’s plan** or ask the local agent what to do today. Run `uv run python backend/scripts/daily_plan.py` for the same saved-fit order as JSON. The command opens an existing local SQLite database read-only. An absent database means the records are unavailable. It never creates an empty pipeline.
-
-The plan follows the configured timezone. It puts interview preparation and assessments first when their preparation windows open, then due reminders and undated reviews. Deadlines use the event date. Other reminders use the action date. Each job appears once. The first three suggestions expand to keep all active deadlines visible. Eligible saved jobs fill spare slots. Browser-only ranking preferences affect the shortlist comparison. A fit score cannot establish eligibility or current availability.
-
-Open a row to inspect the timeline or saved job. Refresh after a date change. Report elapsed interviews as needing confirmation until the applicant records what happened. The plan does not start searches, inspect email, submit applications or send messages.
 
 ## 1. Choose the path by intent
 
@@ -37,29 +27,6 @@ Use `doorknock-flow` to coordinate multiple phases only when the user asks for a
 Both `workspace/` and `data/` are ignored by Git. Tracked code, docs, prompts, and tests must remain candidate-agnostic and use synthetic examples. Reading or analyzing private data does not authorize importing, updating, or sending it.
 
 ## 3. Job research, analysis, and import
-
-### Employer board discovery
-
-Open **Saved Jobs → Discovery Inbox → Search preferences**. Add employer boards, then check the results with **Check boards now**. Daily checks remain optional. They run once per local calendar day at or after the selected hour while the backend is running. The local time zone applies to both the check and the **New today** view.
-
-- **New today** shows matches first observed today in retained snapshots. A listing can have an older publication date. A listing that disappeared from every snapshot can be counted again if it returns.
-- **Picks** shows up to five recommendations from the full ranking before pagination. Unknown eligibility still needs verification. Review remote restrictions, location and pay before saving.
-- **Retry failed boards** contacts only configured employer boards with a recorded error. It leaves successful sources and HiringCafe alone. Respect provider rate limits before retrying. Failed sources keep their previous snapshot for review and cannot supply new matches or picks until they recover.
-- The local plan command includes cached picks and source counts separately from saved jobs. It never runs a search. Saved ranking preferences can use the local profile only if that option is enabled.
-
-For a connectivity check, `uv run python backend/scripts/discover.py --probe` tests three fixed public board samples and a generic public HiringCafe search. It never reads saved criteria or writes listings. A failing sample can reflect an unavailable board, response size or network failure. Verify the actual configured employers as well.
-
-For an already enabled check, `uv run python backend/scripts/discover.py --run-due` uses the existing database, local schedule and same daily claim as the backend. It runs once and exits. A second invocation the same day cannot repeat the scheduled check. It never enables daily checks or schedules HiringCafe. Review source failures even when the command reports no run was due.
-
-### HiringCafe search handoff
-
-When asked to use ChatGPT's HiringCafe results with DoorKnock, use only the public jobs array returned by the results display. Preserve the original links. Never pass the conversation, account tools, private tracker data, a resume or a profile to the handoff. A search alone does not authorize storage.
-
-1. Pipe the 1–20 public job objects as UTF-8 JSON on standard input into `python backend/scripts/hiringcafe_inbox.py` from the repository root. The default preview validates the batch without opening the database. Include the original title, company, applyUrl and public listing fields. Do not construct links from identifiers.
-2. When the user asks to put those results in the Discovery Inbox, use the same input with `--replace-inbox`. The backend must have initialized the local database. This replaces only **HiringCafe via ChatGPT**. Refresh the inbox and verify the source count. Search filters, earlier saves and dismissals can reduce the visible count.
-3. Use `--clear` only when asked to remove this snapshot. Neither operation modifies applications, job history, direct HiringCafe results or employer boards. Browser-based **Review & save** and any analysis remain separate decisions.
-
-### Review and import a job
 
 1. Check the employer, title, requisition, and official posting. Reposts, alerts, and AI summaries are leads. State uncertainty if the opening cannot be confirmed as active.
 2. The Web UI's **Import Job** dialog accepts a job URL or pasted job description (JD). `POST /api/jobs/fetch-url` tries structured job data and supported ATS page content before falling back to general page text. Access restrictions or JavaScript-only pages may still require pasting the JD. Review and edit extracted text before analysis.
@@ -122,17 +89,6 @@ Click **Check latest emails** in the Dashboard Gmail panel to check recent recei
 The scan saves only a Gmail message/thread reference, matched application when known, timestamp, event code, and match reason in the local database. It does not store the message body, subject, sender, or attachments. Company plus role or requisition matches propose an application link. Hiring updates mentioning a saved company's name (including onboarding) can suggest possible applications even without the exact title; replies in a conversation already linked by a confirmed message can also enter review. These weaker matches remain unconfirmed and never infer an offer or completed onboarding. Application acknowledgments, rejections, recruiter/phone screens and uncertain messages appear in **Needs review** without changing any stage. The left queue lists newest emails first; the right panel handles one selected email. Selecting a review fetches its subject and text directly from Gmail for an inline preview. Preview content exists only in the current component memory: it is never written to the database, browser storage, or an application cache, and the response uses no-store headers. Switching emails cancels the previous request and clears its content. HTML becomes plain text; remote images and attachments are not loaded. Previews show up to 20,000 body characters, with a truncation notice. Loading errors offer Retry preview and the original Gmail link. Read the preview or open the original Gmail message, confirm or search for its application, then choose **Save link & next** to keep its stage unchanged, **Update progress** to record supported progress, or **Dismiss email**. Interview and assessment progress requires a confirmed date; closing requires a confirmed outcome. Older messages cannot overwrite later progress. Decisions advance to the next email. Selection, loaded pages and unfinished choices survive refresh in the same browser tab. **Processed** lists saved decisions; new decisions can be undone, including their generated timeline event and application link. Undo refuses to overwrite later progress. Legacy decisions without an undo record remain visible but cannot be undone automatically. Messages without an application or conversation match and without a recognizable application event are ignored. Each stage change records a timeline event with the Gmail message ID so it can be audited. A scan does not authorize stage changes; confirm each proposal after inspecting its source. No message is sent or modified in Gmail.
 
 Job-board alerts are filtered using a combination of platform sender identity and recommendation/digest signals in the subject, body, or bulk-mail headers. LinkedIn, Handshake, and HiringCafe recommendation mail is excluded from matches and the review queue; direct application updates from the same platforms remain eligible. Filtered message IDs and fixed reason codes are retained locally for deduplication without saving sender, subject, or body. Existing pending review items are skipped on later scans along with other recorded messages. Previously recorded stage changes are not silently reversed.
-
-### Interview preparation and feedback
-
-1. **Confirm the invitation.** In **Update progress**, choose **Interview scheduled**, the round and the meeting date. The optional time uses the DoorKnock time zone shown beside the field. Event time is when the invitation was received. A meeting with a confirmed time follows the same instant across time zones. A date-only meeting keeps its calendar day. If a clock change skips or repeats the time, leave it blank until the instant can be confirmed.
-2. **Open the brief.** Use **Open interview record** on Dashboard, then **Interview prep**. The same control appears in the task and job details. An interview stage by itself does not establish an appointment. Record a confirmed new date as another scheduled event. Use **Interview cancelled** only for an actual cancellation. It retires the selected meeting and preserves the stage. Elapsed time does not prove completion.
-3. **Review examples.** The brief compares up to 12 topics from saved analysis and skill terms in the posting with the local evidence bank. Check analysis-only topics against the posting. Keyword overlap cannot establish proficiency. Keep each example within its stated scope. Confirm any recorded examples before relying on them. Pending evidence is excluded. Missing matches are prompts for review.
-4. **Check the submission.** The last visible submission determines the resume version. Only a job-bound PDF with a matching recorded digest is checked for keywords. External, unknown, missing or changed versions stay explicit. The Documents tab can contain newer drafts.
-5. **Practice in chat.** Choose a topic for **One question** or select **Five-question mock**. Preview or copy the request into your local DoorKnock chat. It includes record IDs and instructions. The agent can read the same brief through `backend.app.services.interview.prepare(application_id, event_id)`. If the event or selected topic key is no longer available, refresh and choose again. The practice prompt is a suggestion. The employer has not supplied the question.
-6. **Review feedback.** The [interview workflow](.agents/skills/doorknock-interview/SKILL.md) coaches after a single answer or at the end of the mock. Keep answers in the conversation. Only the concise practice summary belongs in `workspace/interviews/<YYYY-MM-DD-company-title-shortid>/progress.yaml`. The brief can also read a valid legacy `workspace/interviews/<job_id>/progress.yaml`. Use **Refresh prep** after practice. Unreadable or mismatched summaries remain untouched.
-
-Opening or refreshing a brief never updates the timeline, sends messages or marks the interview complete. The local preview request uses a loopback-only endpoint and is served without caching.
 
 ## 8. Running and verifying the system
 

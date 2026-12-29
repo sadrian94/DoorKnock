@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { NextAction } from '../types';
 import { SubmissionFields } from './SubmissionFields';
-import { InterviewPrep } from './InterviewPrep';
 import { defaultProgressEvent } from '../lib/progressDefaults';
 import { defaultReminderDate, formatDate } from '../lib/time';
 import { useTimeSettings } from '../timeSettings';
@@ -202,7 +201,6 @@ export function NextActionPanel({ action, currentStage, onRecorded, onSaved, onB
           <button disabled={busy || disabled} onClick={() => { start('stage_updated', true); setStage('closed'); }} className="rounded border border-ui-line-strong px-3 py-2 text-xs text-ui-secondary">Close application</button>
         </div>
       </div>}
-      {!open && !reviewAction && action.interview && <InterviewPrep key={action.interview.event_id} action={action} />}
       {!open && error && <p role="alert" className="mt-2 text-xs text-ui-ink-red-300">{error}</p>}
       {!compact && !!action.upcoming_actions?.length && <div className="mt-3 border-t border-ui-line pt-3">
         <p className="text-xs font-semibold text-ui-body">Coming next · tentative</p>

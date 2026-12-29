@@ -1,6 +1,6 @@
 # System and candidate data
 
-[Handoff](../HANDOFF.md) · [Agent rules](../AGENTS.md) · [Evidence schema](evidence-schema.md)
+[Agent rules](../AGENTS.md) · [Evidence schema](evidence-schema.md)
 
 ## 1. What belongs in a development checkout
 

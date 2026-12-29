@@ -2,7 +2,7 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
-from pydantic import BaseModel, Field, StrictBool
+from pydantic import BaseModel, StrictBool
 
 from ..ai.analyzer import analyze_job_posting
 from ..ai.codex import CodexError
@@ -12,8 +12,7 @@ from ..clock import utc_now
 from ..database import get_db
 from ..services.discovery import Catalog
 from ..services.posting import posting_key
-from ..services.posting_facts import PostingInput
-from ..services.ingestion import FetchedJobText, fetch_url_page, fetch_url_text
+from ..services.ingestion import fetch_url_page, fetch_url_text
 from .jobs import run_queued_company_recon
 
 router = APIRouter(prefix="/api/jobs", tags=["import"])
@@ -40,37 +39,10 @@ class ImportConfirmedJobRequest(BaseModel):
     suitability_score: Optional[float] = None
     suitability_reason: Optional[str] = None
     analysis_json: Optional[str] = None
-    posting_facts: PostingInput | None = None
     source: str = "direct_import"
     run_recon: StrictBool = False
     # Omitted for legacy clients. The UI passes [] to request a guarded save.
     reviewed_matches: list[dict] | None = None
-
-
-class Listing(BaseModel):
-    job_url: str = Field(max_length=4096)
-    title: str = Field(default="", max_length=300)
-    company: str = Field(default="", max_length=300)
-    location: str = Field(default="", max_length=300)
-
-
-class DiscoveryRequest(BaseModel):
-    listings: list[Listing] | None = Field(default=None, min_length=1, max_length=50)
-    query: str = Field(default="", max_length=300)
-    stage: str = ""
-    duplicates_only: bool = False
-    offset: int = Field(default=0, ge=0)
-
-
-@router.post("/discovery")
-def discover(req: DiscoveryRequest):
-    """Compare pasted listings or search local history without fetching or saving."""
-    with get_db() as conn:
-        conn.execute("BEGIN")
-        catalog = Catalog(conn, descriptions=req.listings is None)
-        if req.listings is not None:
-            return {"results": catalog.compare([row.model_dump() for row in req.listings])}
-        return catalog.search(req.query, req.stage, req.duplicates_only, req.offset)
 
 
 class FetchUrlRequest(BaseModel):
@@ -154,8 +126,8 @@ def import_job(req: ImportConfirmedJobRequest, background_tasks: BackgroundTasks
                 id, source, source_job_id, title, company, company_url,
                 location, workplace_type, salary_min, salary_max, salary_currency, salary_interval,
                 job_url, application_url, job_description, job_brief,
-                suitability_score, suitability_reason, analysis_json, posting_facts, status, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'saved', ?, ?)
+                suitability_score, suitability_reason, analysis_json, status, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'saved', ?, ?)
         """, (
             job_id,
             req.source,
@@ -176,7 +148,6 @@ def import_job(req: ImportConfirmedJobRequest, background_tasks: BackgroundTasks
             req.suitability_score,
             req.suitability_reason,
             req.analysis_json,
-            req.posting_facts.stored() if req.posting_facts else None,
             now_str,
             now_str,
         ))

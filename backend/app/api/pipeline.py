@@ -1,63 +1,9 @@
-from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import APIRouter, HTTPException
 from .. import crud
-from ..config import CORS_ORIGINS
-from ..services import archive_review, cadence, interview
+from ..services import cadence
 from ..models import StageTransitionRequest, CadenceEventRequest
 
 router = APIRouter(prefix="/api/pipeline", tags=["pipeline"])
-
-
-class ArchiveItem(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    application_id: str
-    job_id: str
-    status: str
-    outcome: str
-    closed_on: str | None
-    application_version: str
-    job_version: str
-
-
-class ArchiveSelection(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    items: list[ArchiveItem] = Field(min_length=1, max_length=100)
-
-
-def _require_local(request: Request, action: str):
-    if (not request.client or request.client.host not in ('127.0.0.1', '::1')
-            or request.headers.get('host') not in {origin.split('://')[1] for origin in CORS_ORIGINS}
-            or request.headers.get('origin') not in CORS_ORIGINS
-            or request.headers.get('x-doorknock-action') != action):
-        raise HTTPException(403, 'Use the local dashboard.')
-
-
-@router.post('/applications/{application_id}/interview-prep/{event_id}')
-def prepare_interview(application_id: str, event_id: str, request: Request, response: Response):
-    _require_local(request, 'interview-prep')
-    response.headers['Cache-Control'] = 'no-store'
-    result = interview.prepare(application_id, event_id)
-    if result is None:
-        raise HTTPException(409, 'Interview changed or is no longer scheduled. Refresh the original record.')
-    return result
-
-
-def _local_review(request: Request, operation, argument):
-    _require_local(request, 'archive-review')
-    try:
-        return operation(argument)
-    except archive_review.ReviewConflict:
-        raise HTTPException(409, 'Records changed or are ineligible. Nothing changed. Refresh and review again.') from None
-
-
-@router.post('/archive-review')
-def align_archive(request: Request, selection: ArchiveSelection):
-    return _local_review(request, archive_review.archive, selection.items)
-
-
-@router.post('/archive-review/{batch_id}/undo')
-def undo_archive(request: Request, batch_id: str):
-    return _local_review(request, archive_review.undo, batch_id)
 
 @router.get('/applications/{application_id}/cadence')
 def get_cadence(application_id: str):

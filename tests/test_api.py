@@ -285,6 +285,7 @@ def test_rematch_endpoint(client, monkeypatch):
         async def mock_analyze(*args, **kwargs):
             return mock_analysis
 
+        monkeypatch.setattr("app.api.jobs.require_ai_client", lambda: object())
         monkeypatch.setattr("app.api.jobs.analyze_job_posting", mock_analyze)
 
         res = client.post(f"/api/jobs/{job_id}/rematch")
@@ -336,6 +337,7 @@ def test_recon_and_outreach_api(client, monkeypatch):
         async def mock_recon_fn(*args, **kwargs):
             return mock_recon
 
+        monkeypatch.setattr("app.api.jobs.require_ai_client", lambda: object())
         monkeypatch.setattr("app.api.jobs.recon_company_and_department", mock_recon_fn)
 
         recon_res = client.post(f"/api/jobs/{job_id}/recon")

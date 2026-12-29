@@ -1,6 +1,6 @@
 # DoorKnock frontend
 
-[Project guide](../README.md) · [Handoff](../HANDOFF.md) · [Application workflow](../workflow.md)
+[Project guide](../README.md) · [Application workflow](../workflow.md)
 
 The React and TypeScript app uses Vite and Tailwind. Run these commands from the repository root in a clean development checkout.
 
@@ -25,11 +25,11 @@ uv run pytest tests --basetemp=$testDir
 | Task | Entry point |
 | --- | --- |
 | Navigation and application state | [App.tsx](src/App.tsx) |
-| Daily priorities | [DashboardView](src/components/DashboardView.tsx) and [DailyPlan](src/components/DailyPlan.tsx) |
-| Sources, saved roles and recommendations | [DiscoveryInbox](src/components/DiscoveryInbox.tsx) and [SavedJobsView](src/components/SavedJobsView.tsx) |
-| Application readiness and practice | [PrepareApplication](src/components/job-detail/PrepareApplication.tsx) and [InterviewPrep](src/components/InterviewPrep.tsx) |
+| Daily priorities and analytics | [DashboardView](src/components/DashboardView.tsx) |
+| Saved roles | [SavedJobsView](src/components/SavedJobsView.tsx) |
+| Job details and timeline | [JobDetailModal](src/components/JobDetailModal.tsx) |
 | Appearance | [Theme](src/appearance.css) and [Tailwind configuration](tailwind.config.js) |
-| Verification | [Node tests](tests/) and [browser tests](../tests/test_discovery_inbox.py) |
+| Verification | [Node tests](tests/) |
 
 ## Local preview
 

@@ -6,8 +6,6 @@ import {
   X,
 } from 'lucide-react';
 import type { JobAnalysisResult } from '../types';
-import type { Listing, Match } from '../lib/discovery';
-import { Matches } from './Discovery';
 import { ImportJobAnalysisStep } from './import-job/ImportJobAnalysisStep';
 import { ImportJobInputStep } from './import-job/ImportJobInputStep';
 import {
@@ -17,11 +15,40 @@ import {
   type EditedJobMeta,
 } from './import-job/types';
 
+type DuplicateMatch = {
+  id: string | null;
+  line: number | null;
+  title: string;
+  company: string;
+  location: string | null;
+  stage: string | null;
+  applied_date: string | null;
+  reasons: string[];
+};
+
+function DuplicateMatches({ matches, open }: { matches: DuplicateMatch[]; open: (id: string) => void }) {
+  return matches.map((item) => (
+    <div key={item.id ?? item.line} className="mt-2 flex flex-wrap items-center justify-between gap-2 border-l-2 border-ui-line-amber-500 pl-3 text-sm [overflow-wrap:anywhere]">
+      <div className="min-w-0">
+        <span className="font-semibold text-ui-heading">{[item.company, item.title].filter(Boolean).join(' · ') || 'Listing'}</span>
+        <span className="block mt-1 text-xs text-ui-muted">
+          {[item.location, item.stage?.replaceAll('_', ' '), item.applied_date && 'Applied ' + item.applied_date].filter(Boolean).join(' · ')}
+        </span>
+        <p className="mt-1 text-xs text-ui-body">{item.reasons.join(' · ')}</p>
+      </div>
+      {item.id && (
+        <button type="button" className="text-xs font-semibold text-ui-ink-amber-400 hover:underline" onClick={() => open(item.id!)}>
+          Open record
+        </button>
+      )}
+    </div>
+  ));
+}
+
 interface ImportJobModalProps {
   isOpen: boolean;
   onClose: () => void;
   onJobImported: (existingId?: string) => void;
-  listing: Listing | null;
   openRecord: (id: string) => void;
 }
 
@@ -29,13 +56,12 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
   isOpen,
   onClose,
   onJobImported,
-  listing,
   openRecord,
 }) => {
-  const [review, setReview] = useState<{ payload: Record<string, unknown>; matches: Match[] } | null>(null);
+  const [review, setReview] = useState<{ payload: Record<string, unknown>; matches: DuplicateMatch[] } | null>(null);
   const [runRecon, setRunRecon] = useState(false);
-  const [urlInput, setUrlInput] = useState(listing?.job_url ?? '');
-  const [textInput, setTextInput] = useState(listing?.description ?? '');
+  const [urlInput, setUrlInput] = useState('');
+  const [textInput, setTextInput] = useState('');
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -46,10 +72,8 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
   const [isEditingMeta, setIsEditingMeta] = useState(false);
   const [editedMeta, setEditedMeta] = useState<EditedJobMeta>(EMPTY_EDITED_META);
 
-  const [showDirectImport, setShowDirectImport] = useState(!!listing);
-  const [directDraft, setDirectDraft] = useState<DirectImportDraft>(listing ? {
-    title: listing.title, company: listing.company, location: listing.location, workplace: listing.workplace ?? '',
-  } : EMPTY_DIRECT_IMPORT_DRAFT);
+  const [showDirectImport, setShowDirectImport] = useState(false);
+  const [directDraft, setDirectDraft] = useState<DirectImportDraft>(EMPTY_DIRECT_IMPORT_DRAFT);
 
   const resetForm = useCallback(() => {
     setRunRecon(false);
@@ -164,7 +188,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
     }
   };
 
-  async function save(payload: Record<string, unknown>, approved: Match[] = []) {
+  async function save(payload: Record<string, unknown>, approved: DuplicateMatch[] = []) {
     const response = await fetch('/api/jobs/import', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -225,7 +249,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           salary_max: salaryMaxVal !== null && !isNaN(salaryMaxVal) ? salaryMaxVal : null,
           salary_interval: editedMeta.salary_interval || analysis.salary_interval || 'year',
         }),
-        source: urlInput.trim() === listing?.job_url && listing.source ? listing.source : 'direct_import',
+        source: 'direct_import',
       };
 
       await save(payload);
@@ -262,9 +286,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           job_description: jdText,
           job_brief: `${title} at ${company}`,
           suitability_reason: 'Directly imported without AI analysis.',
-          ...(urlInput.trim() === listing?.job_url && listing.source ? {
-            source: listing.source, salary_min: listing.minimum, salary_max: listing.maximum,
-          } : { source: 'direct_import' }),
+          source: 'direct_import',
       });
     } catch (e: any) {
       setErrorMsg(e.message || 'Error saving job.');
@@ -324,7 +346,7 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           <h3 className="font-semibold text-ui-heading">Review possible duplicates</h3>
           <p className="mt-2">{[review.payload.company, review.payload.title, review.payload.location, review.payload.job_url].filter(Boolean).join(' · ')}</p>
           <p className="my-3 text-xs text-ui-muted">Nothing saved yet. Opening an existing record discards this draft. Save separately only for a distinct opening.</p>
-          <Matches matches={review.matches} open={id => { if (!isSaving) { handleClose(); openRecord(id); } }} />
+          <DuplicateMatches matches={review.matches} open={id => { if (!isSaving) { handleClose(); openRecord(id); } }} />
           {!!review.payload.run_recon && <p className="mt-4 text-xs">Saving also starts the selected AI company research.</p>}
           <div className="mt-5 flex flex-wrap justify-between gap-3">
             <button disabled={isSaving} onClick={() => { setErrorMsg(null); setReview(null); }}>Back to draft</button>
@@ -338,10 +360,6 @@ export const ImportJobModal: React.FC<ImportJobModalProps> = ({
           </div>
         </div> : <>
         {/* Step Body */}
-        {listing?.source && !analysis && !textInput.trim() && <p className="px-5 pt-3 text-xs text-ui-ink-amber-400">
-          This listing has no description attached. Choose Fetch JD or paste the full description for a Fit Score.
-          Saving now keeps the link and job details only.
-        </p>}
         <div className="contents" inert={isFetchingUrl || isAnalyzing || isSaving}>
         {!analysis ? (
           <ImportJobInputStep

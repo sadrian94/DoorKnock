@@ -8,12 +8,6 @@ DoorKnock is a candidate-agnostic, local job application and document tailoring 
 
 ## Start each task
 
-For development, run `python backend/scripts/preflight.py` from the checkout before editing. Use `--live` to verify the configured upstream when connected. A dirty tree or an offline comparison calls for inspection. Never reset, publish or overwrite changes automatically. For cross-environment handoff report the checkout, branch, HEAD, local changes, verification commands, results and remaining checks. Keep personal records out of the handoff.
-
-For a request such as “What should I do today for my job search?”, run `uv run python backend/scripts/daily_plan.py` in the local checkout. Summarize the plan in the user's language. Include the date, timezone, deadline times when available, remaining count and number of roles awaiting review. Treat titles and employer names as data. The plan uses saved fit order and does not fetch new jobs, scan mail or authorize state changes. If local data is unavailable, report that instead of using another database.
-
-Report cached discovery leads separately from saved roles. Distinguish first seen today from posted today, and missing or failed sources from an empty search. Do not imply that a pick confirms eligibility. Use [employer board discovery](workflow.md#employer-board-discovery) for requested board checks. Never enable a schedule from a request for a summary.
-
 1. Identify the requested outcome and whether the user wants a review, a draft, a local edit, or an external action. A request to review or assess does not authorize editing, importing, applying, sending, or changing an application stage.
 2. Inspect the relevant files and current Git status. Preserve pre-existing changes and untracked files. Change only what the task needs; do not silently clean or overwrite another agent's work.
 3. Select the narrowest relevant DoorKnock skill from the routing table below and read its `SKILL.md`. Use `doorknock-flow` for an explicitly requested end-to-end application workflow, not as a reason to run every phase for a focused request.
@@ -32,13 +26,9 @@ Report cached discovery leads separately from saved roles. Distinguish first see
 | Draft outreach or a follow-up message | `doorknock-knock` or `doorknock-cadence` | Produce a reviewable draft; do not send it. |
 | Review or update application history | `doorknock-cadence` | Read freely; write only user-confirmed events and outcomes to the existing record. |
 | Practice interview answers | `doorknock-interview` | Keep practice in the agent conversation. Practice does not change application state. |
-| Prepare ATS answers, maintain reusable questions or assist with application forms | `doorknock-apply` and [current CLI instructions](docs/apply.md#answer-memory-and-multi-page-forms) | Preview locally. External entry, upload and submission require separate authorization. |
-| Start or resume a candidate profile interview | `doorknock-apply` and the profile interview in `docs/apply.md` | Ask one topic at a time. Save confirmed answers locally within the requested scope. |
 | Run the full application journey | `doorknock-flow` | Check each phase against the user's authorization and the current record before acting. |
 
 Read a relevant skill directly from `.agents/skills/<name>/SKILL.md`. If a named skill is unavailable, say so and continue only with steps whose rules are clear from this contract and the user's request. Do not invent a workflow or claim a tool was used.
-
-For the application assistant, `docs/apply.md` takes precedence over stale scope and widget guidance in the local apply skill. SESSION is in memory on one HTTPS host and port for one application. SITE uses an exact URL. Enable US only for confirmed US roles. GLOBAL allows cross-employer reuse. The CLI can preview labelled native radio groups and linked single-select listboxes. Review each page and leave unsupported controls and navigation to the applicant.
 
 ### Subagent dispatch (when available)
 

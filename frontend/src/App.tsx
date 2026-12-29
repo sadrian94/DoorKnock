@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { SavedJobsView } from './components/SavedJobsView';
-import type { Listing } from './lib/discovery';
 import { KanbanBoard } from './components/KanbanBoard';
 import { JobDetailModal } from './components/JobDetailModal';
 import { SettingsView } from './components/SettingsView';
@@ -54,7 +53,6 @@ export const App: React.FC = () => {
 
   const [isLoadingDetail, setIsLoadingDetail] = useState<boolean>(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
-  const [listing, setListing] = useState<Listing | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [dashboardData, setDashboardData] = useState<DashboardSummary | null>(null);
   const [isLoadingDashboard, setIsLoadingDashboard] = useState<boolean>(false);
@@ -201,7 +199,6 @@ export const App: React.FC = () => {
           <>
           {jobsStatus === 'error' && <CollectionNotice label="saved jobs" stale={savedJobs !== null} retry={fetchSavedJobs} />}
           {(savedJobs !== null || jobsStatus === 'loading') && <SavedJobsView
-            onPrepare={row => { setListing(row); setIsImportModalOpen(true); }}
             jobs={savedJobs ?? []}
             onSelectJob={handleSelectJob}
             onStartApplication={handleStartApplication}
@@ -243,10 +240,9 @@ export const App: React.FC = () => {
 
       {/* Import Job Modal */}
       {isImportModalOpen && <React.Suspense fallback={<div role="status">Loading import…</div>}><ImportJobModal
-        listing={listing}
         openRecord={handleSelectJob}
         isOpen={isImportModalOpen}
-        onClose={() => { setListing(null); setIsImportModalOpen(false); }}
+        onClose={() => setIsImportModalOpen(false)}
         onJobImported={handleJobImported}
       /></React.Suspense>}
     </div>
