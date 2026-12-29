@@ -10,7 +10,7 @@ metadata:
 
 Use this skill when tailoring an ATS resume or a cover letter for a job in DoorKnock. Generate only the document type the user requested. Each type has its own version sequence. Resume v001 always permits multiple pages. Later resume versions are unrestricted by default; users can require one page for those revisions in DoorKnock Settings.
 
-For an ordinary resume request, create one initial version. When the saved one-page preference is enabled, target a readable one-page v001 from the first draft when the evidence fits, using multi-page v001 only when forcing one page would harm readability or relevant evidence. Review the actual document and consolidate material corrections into a bounded revision. Do not create v002/v003 merely to exercise fixed pipeline stages; publish another version only for material corrections or explicit user-requested iteration. Use `doorknock-resume-roast-scorer` for requested independent hiring/ATS critique, then implement approved recommendations through this skill.
+For an ordinary resume request, create one initial version. Target a readable one-page v001 from the first draft when the evidence fits, using multi-page v001 only when forcing one page would harm readability or relevant evidence. Review the actual document and consolidate material corrections into a bounded revision. Do not create v002/v003 merely to exercise fixed pipeline stages; publish another version only for material corrections or explicit user-requested iteration. Use `doorknock-resume-roast-scorer` for requested independent hiring/ATS critique, then implement approved recommendations through this skill.
 
 ## Core Philosophy
 
@@ -28,7 +28,7 @@ For an ordinary resume request, create one initial version. When the saved one-p
    - Clean horizontal divider rules under uppercase section headings.
    - Flush right-aligned dates, locations, and degree graduation years (`align: (left, right)`).
    - Left-aligned `CERTIFICATIONS` section.
-   - Compile a readable resume with enough space for the strongest relevant evidence. Resume v001 always permits multiple pages, even when the saved one-page preference is enabled. Apply that preference only to later resume versions; do not force a utilization percentage.
+   - Compile a readable resume with enough space for the strongest relevant evidence. Resume v001 always permits multiple pages, even when the saved one-page preference is enabled. All versions try progressively smaller layouts for a readable single page. Enforce the saved page limit only on later resume versions; do not force a utilization percentage.
    - The compiler will not shrink resume body text below 9.3pt. If the content does not fit, edit for relevance or report the limit; do not bypass it with smaller type.
    - Candidate-facing clean naming: `[Name]_Resume_[Company].pdf` and `[Name]_Cover_Letter_[Company].pdf`.
 5. **JD-Driven Selection**:

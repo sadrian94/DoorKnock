@@ -77,15 +77,10 @@ def compile_document(
     typ_path = output_dir / f"{base_filename}.typ"
     pdf_path = output_dir / f"{base_filename}.pdf"
 
-    # Try compact layouts only when the user requires a one-page resume.
     is_resume = template_name.startswith("resume")
     page_limit_required = require_single_page if is_resume else True
-    profiles = (
-        LAYOUT_PROFILES if require_single_page else [LAYOUT_PROFILES[0]]
-    ) if is_resume else [{}]
-    last_res: Dict[str, Any] = {}
 
-    for profile in profiles:
+    def compile_profile(profile):
         active_context = dict(context)
         if profile:
             active_context["layout"] = profile
@@ -136,7 +131,7 @@ def compile_document(
             required_text = ["Dear", "Sincerely"]
         text_complete = text_chars >= 100 and all(section.lower() in total_text.lower() for section in required_text)
 
-        last_res = {
+        return {
             "success": page_count > 0 and (not page_limit_required or page_count == 1) and text_complete,
             "pdf_path": str(pdf_path),
             "typ_path": str(typ_path),
@@ -148,11 +143,23 @@ def compile_document(
             "applied_profile": profile,
         }
 
-        # If achieved 1-page fit, stop adjusting
-        if last_res["success"]:
-            break
-        # A different layout can only fix an overflowing resume, not missing text.
-        if page_count == 0 or not text_complete:
-            break
+    if not is_resume:
+        return compile_profile({})
 
-    return last_res
+    # Try the largest readable one-page layout, independently of the page limit.
+    fallback = None
+    for profile in LAYOUT_PROFILES:
+        result = compile_profile(profile)
+        if result["page_count"] == 1 and result["success"]:
+            return result
+        if not result["page_count"] or not result["text_complete"]:
+            break
+        if not page_limit_required and fallback is None:
+            fallback = result, typ_path.read_bytes(), pdf_path.read_bytes()
+
+    # Retain the original spacious layout when shrinking cannot achieve one page.
+    if fallback is not None:
+        result, source, pdf = fallback
+        typ_path.write_bytes(source)
+        pdf_path.write_bytes(pdf)
+    return result
