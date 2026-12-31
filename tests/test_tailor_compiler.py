@@ -221,3 +221,68 @@ def test_escape_typst_markup_preserves_tilde(tmp_path: Path):
     assert "~50%" in extracted
     assert "~100" in extracted
     assert "~15" in extracted
+
+
+def test_layout_spacing_fields_render_and_prefer_airy_profile(tmp_path: Path):
+    from app.tailor.compiler import LAYOUT_PROFILES, render_typst_template
+
+    candidate = {
+        "name": "Jane Doe",
+        "display_name": "Jane_Doe",
+        "location": "Sample City",
+        "phone": "(555) 019-2834",
+        "email": "jane.doe@example.com",
+        "work_authorization": "Authorized to work in the United States",
+    }
+    base_resume = {
+        "target_role": "OPERATIONS DATA ANALYST",
+        "summary": "Operations data analyst experienced in SQL reconciliation and stakeholder reporting.",
+        "experiences": [
+            {
+                "company": "Apex Logistics",
+                "location": "Sample City",
+                "title": "Data Operations Analyst",
+                "dates": "2024–2025",
+                "bullets": ["Joined delivery and invoice records with SQL to flag billing discrepancies."],
+            },
+        ],
+        "projects": [],
+        "skills": [{"category": "Analytics", "items": "SQL, Excel, Python"}],
+        "education": [{"institution": "State University", "degree": "B.S., Sample Analytics", "year": "2024", "location": "Sample City"}],
+        "certifications": "Sample Analytics Credential",
+    }
+
+    # Short resume selects the roomiest airy profile and renders all spacing parameters.
+    airy_result = compile_document("resume.typ.j2", {"candidate": candidate, "resume": base_resume}, tmp_path, "airy")
+    assert airy_result["success"] and airy_result["is_single_page"]
+    assert airy_result["applied_profile"] == LAYOUT_PROFILES[0]
+    rendered = Path(airy_result["typ_path"]).read_text(encoding="utf-8")
+    for field in ("list_spacing", "employer_gap", "section_gap_before", "section_gap_after", "skill_gap", "edu_gap"):
+        assert LAYOUT_PROFILES[0][field] in rendered
+
+    # Omitting layout falls back to the original compact spacing defaults.
+    default_rendered = render_typst_template("resume.typ.j2", {"candidate": candidate, "resume": base_resume})
+    for default_value in ("spacing: 2.6pt", "#v(4.0pt)", "#v(2.0pt)", "#v(2.5pt)", "#v(1pt)"):
+        assert default_value in default_rendered
+
+    # Denser content steps past the airy profiles to a compact profile while staying at or above 9.3pt.
+    dense_resume = {
+        **base_resume,
+        "experiences": [
+            {
+                "company": f"Sample Corp {idx}",
+                "location": "Sample City",
+                "title": "Operations Analyst",
+                "dates": f"{2020 + idx}–{2021 + idx}",
+                "bullets": [
+                    "Validated transaction records against manifests using SQL and Excel, documenting field-level checks, pricing exceptions, and reconciliation rules for cross-team review and leadership reporting."
+                    for _ in range(5)
+                ],
+            }
+            for idx in range(4)
+        ],
+    }
+    dense_result = compile_document("resume.typ.j2", {"candidate": candidate, "resume": dense_resume}, tmp_path, "dense")
+    assert dense_result["success"] and dense_result["is_single_page"]
+    assert dense_result["applied_profile"] != LAYOUT_PROFILES[0]
+    assert float(dense_result["applied_profile"]["font_size"].removesuffix("pt")) >= 9.3

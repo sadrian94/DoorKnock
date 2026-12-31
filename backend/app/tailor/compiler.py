@@ -54,11 +54,30 @@ def render_typst_template(template_name: str, context: Dict[str, Any]) -> str:
         context = {**context, "resume": {**resume, "section_order": _resume_section_order(resume.get("section_order"))}}
     return template.render(**context)
 
+_COMPACT_SPACING = {
+    "list_spacing": "2.6pt",
+    "employer_gap": "2.5pt",
+    "section_gap_before": "4.0pt",
+    "section_gap_after": "2.0pt",
+    "skill_gap": "1pt",
+    "edu_gap": "2.0pt",
+}
+
 LAYOUT_PROFILES = [
-    {"font_size": "10.5pt", "leading": "0.45em", "spacing": "0.55em", "margin_y": "0.45in", "margin_x": "0.5in"},
-    {"font_size": "10.0pt", "leading": "0.42em", "spacing": "0.52em", "margin_y": "0.42in", "margin_x": "0.49in"},
-    {"font_size": "9.7pt", "leading": "0.40em", "spacing": "0.50em", "margin_y": "0.42in", "margin_x": "0.48in"},
-    {"font_size": "9.3pt", "leading": "0.38em", "spacing": "0.48em", "margin_y": "0.38in", "margin_x": "0.48in"},
+    {
+        "font_size": "10.5pt", "leading": "0.50em", "spacing": "0.60em", "margin_y": "0.45in", "margin_x": "0.48in",
+        "list_spacing": "3.6pt", "employer_gap": "5.5pt", "section_gap_before": "6.5pt", "section_gap_after": "2.8pt",
+        "skill_gap": "2.0pt", "edu_gap": "3.0pt",
+    },
+    {
+        "font_size": "10.0pt", "leading": "0.48em", "spacing": "0.55em", "margin_y": "0.42in", "margin_x": "0.48in",
+        "list_spacing": "3.4pt", "employer_gap": "5.0pt", "section_gap_before": "6.0pt", "section_gap_after": "2.5pt",
+        "skill_gap": "1.6pt", "edu_gap": "2.6pt",
+    },
+    {"font_size": "10.5pt", "leading": "0.45em", "spacing": "0.55em", "margin_y": "0.45in", "margin_x": "0.5in", **_COMPACT_SPACING},
+    {"font_size": "10.0pt", "leading": "0.42em", "spacing": "0.52em", "margin_y": "0.42in", "margin_x": "0.49in", **_COMPACT_SPACING},
+    {"font_size": "9.7pt", "leading": "0.40em", "spacing": "0.50em", "margin_y": "0.42in", "margin_x": "0.48in", **_COMPACT_SPACING},
+    {"font_size": "9.3pt", "leading": "0.38em", "spacing": "0.48em", "margin_y": "0.38in", "margin_x": "0.48in", **_COMPACT_SPACING},
 ]
 
 def compile_document(

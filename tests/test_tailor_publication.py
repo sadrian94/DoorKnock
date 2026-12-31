@@ -59,28 +59,30 @@ def synthetic_candidate(monkeypatch):
     })
 
 
-@pytest.mark.parametrize("fit_at", ["10.5pt", "10.0pt", "9.7pt", "9.3pt", None])
+@pytest.mark.parametrize("fit_at", [0, 1, 2, 3, 4, 5, None])
 def test_optional_page_limit_uses_largest_fit_or_restores_original(tmp_path, monkeypatch, fit_at):
     attempts = []
 
     def render(template, context):
-        size = context["layout"]["font_size"]
-        attempts.append(size)
+        layout = context["layout"]
+        index = compiler.LAYOUT_PROFILES.index(layout)
+        attempts.append(index)
         # Force predictable overflow independently of installed fonts.
-        content = f"Summary {size} " + "Synthetic content for layout verification. " * 4
-        return content if size == fit_at else content + "#pagebreak()More content"
+        content = f"Summary profile-{index} {layout['font_size']} " + "Synthetic content for layout verification. " * 4
+        return content if index == fit_at else content + "#pagebreak()More content"
 
     monkeypatch.setattr(compiler, "render_typst_template", render)
     result = compiler.compile_document("resume.typ.j2", {}, tmp_path, "resume", require_single_page=False)
-    expected = fit_at or "10.5pt"
-    sizes = ["10.5pt", "10.0pt", "9.7pt", "9.3pt"]
-    assert attempts == (sizes[:sizes.index(fit_at) + 1] if fit_at else sizes)
+    expected_index = fit_at if fit_at is not None else 0
+    expected_profile = compiler.LAYOUT_PROFILES[expected_index]
+    all_indices = list(range(len(compiler.LAYOUT_PROFILES)))
+    assert attempts == (all_indices[:fit_at + 1] if fit_at is not None else all_indices)
     assert result["success"] and not result["page_limit_required"]
-    assert result["applied_profile"]["font_size"] == expected
-    assert expected in Path(result["typ_path"]).read_text(encoding="utf-8")
+    assert result["applied_profile"] == expected_profile
+    assert f"profile-{expected_index}" in Path(result["typ_path"]).read_text(encoding="utf-8")
     pages = PdfReader(result["pdf_path"]).pages
-    assert len(pages) == result["page_count"] == (1 if fit_at else 2)
-    assert expected in pages[0].extract_text()
+    assert len(pages) == result["page_count"] == (1 if fit_at is not None else 2)
+    assert f"profile-{expected_index}" in pages[0].extract_text()
 
 
 @pytest.mark.anyio
