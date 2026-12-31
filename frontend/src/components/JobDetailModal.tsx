@@ -261,9 +261,9 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ui-overlay/75 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-ui-panel border border-ui-line rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-ui-panel border border-ui-line rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-y-auto">
         {/* Modal Header */}
-        <div className="p-4 sm:p-6 border-b border-ui-line-soft bg-ui-page/80 flex items-start justify-between gap-4 overflow-y-auto">
+        <div className="p-4 sm:p-6 border-b border-ui-line-soft bg-ui-page/80 flex items-start justify-between gap-4 shrink-0">
           {isLoading || !job ? (
             <div className="animate-pulse space-y-2 w-full">
               <div className="h-6 bg-ui-raised rounded w-1/3"></div>
@@ -323,9 +323,9 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
                   const isCopied = copiedJobIdentifier === value;
 
                   return (
-                    <span key={label} className="inline-flex items-center gap-1.5">
+                    <span key={label} className="inline-flex max-w-full items-center gap-1.5">
                       <span className="font-medium text-ui-muted">{label}:</span>
-                      <code className="font-mono text-ui-body select-text">{value}</code>
+                      <code className="min-w-0 break-all font-mono text-ui-body select-text">{value}</code>
                       <button
                         type="button"
                         onClick={() => handleCopyJobIdentifier(value)}
@@ -481,7 +481,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto flex-1">
+        <div className="p-6 min-h-40 overflow-y-auto flex-1">
           {(activeTab === 'jd' || activeTab === 'timeline') && activeJob && <NextActionPanel key={activeJob.id} action={activeJob.next_action || {
             application_id: activeJob.application?.id || '', job_id: activeJob.id,
             title: activeJob.title, company: activeJob.company, kind: 'closed',

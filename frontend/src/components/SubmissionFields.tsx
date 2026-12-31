@@ -1,21 +1,30 @@
+import { useState } from 'react';
 import type { TimelineEvent } from '../types';
 import { documentKinds as kinds, documentRef, useDocumentOptions } from '../lib/useDocumentOptions';
 
 export function SubmissionFields({ jobId }: { jobId: string }) {
   const { options, failed } = useDocumentOptions(jobId);
+  const [choices, setChoices] = useState<Record<string, string>>({});
   return <fieldset className="space-y-2 rounded-xl border border-ui-line-soft p-3 text-xs text-ui-body">
     <legend className="px-1 font-semibold">Documents actually submitted</legend>
-    <p className="text-ui-muted">Choose only confirmed versions. Leave unknown if unsure. Saving records this job description and match score as they appear now.</p>
+    <p className="text-ui-muted">The latest available versions are preselected. Check them before saving. Leave unknown if unsure. Saving records this job description and match score as they appear now.</p>
     {!options && <p role="status">{failed ? 'Could not verify published files. You can still record the event.' : 'Checking published versions…'}</p>}
     <div className="grid gap-3 sm:grid-cols-2">
-      {kinds.map(([kind, label]) => <label key={kind} className="min-w-0">{label}
-        <select name={`submitted_${kind}`} defaultValue="" className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2">
-          <option value="">Unknown</option>
-          {options?.[kind].map(doc => <option key={doc.version} value={documentRef(doc)}>{doc.version} · {doc.filename}</option>)}
-          <option value="external">External or unlisted file</option>
-          <option value="none">Not submitted</option>
-        </select>
-      </label>)}
+      {kinds.map(([kind, label]) => {
+        // The API lists verified publications newest first.
+        const latest = options?.[kind][0];
+        return <label key={kind} className="min-w-0">{label}
+          <select name={`submitted_${kind}`}
+            value={choices[kind] ?? (latest ? documentRef(latest) : '')}
+            onChange={event => setChoices({ ...choices, [kind]: event.target.value })}
+            className="mt-1 block w-full rounded border border-ui-line-strong bg-ui-page p-2">
+            <option value="">Unknown</option>
+            {options?.[kind].map(doc => <option key={doc.version} value={documentRef(doc)}>{doc.version} · {doc.filename}</option>)}
+            <option value="external">External or unlisted file</option>
+            <option value="none">Not submitted</option>
+          </select>
+        </label>;
+      })}
     </div>
   </fieldset>;
 }
